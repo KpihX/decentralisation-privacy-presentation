@@ -419,10 +419,115 @@ def build_s13_sync_vs_rand():
         save_fig(fig, f"s13_sync_vs_rand_{step}")
 
 # =========================================================================
-# S15 : Table 1 + Exponential Graphs & Hypercubes (3 clicks)
+# S14 : Topology Catalog — 4 Graph Families & Their Properties (4 clicks!)
+# =========================================================================
+def build_s14_topos():
+    # Card bounding boxes: [left, bottom, width, height] in figure coords
+    cards = [
+        (0.015, 0.52, 0.475, 0.45),  # 1: Ring (Top-Left)
+        (0.510, 0.52, 0.475, 0.45),  # 2: 2D Torus (Top-Right)
+        (0.015, 0.03, 0.475, 0.45),  # 3: Complete (Bottom-Left)
+        (0.510, 0.03, 0.475, 0.45),  # 4: Expander (Bottom-Right)
+    ]
+
+    for step in (1, 2, 3, 4):
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+
+        # Helper to draw card frame + right-hand property text
+        def draw_card_frame(idx, title, border_col, bg_col, lines, verdict, verdict_col):
+            x0, y0, cw, ch = cards[idx]
+            axc = fig.add_axes([x0, y0, cw, ch]); axc.axis("off")
+            axc.add_patch(mpatches.FancyBboxPatch((0.0, 0.0), 1.0, 1.0,
+                          boxstyle="round,pad=0,rounding_size=0.04",
+                          fc=bg_col, ec=border_col, lw=1.6, transform=axc.transAxes))
+            axc.text(0.04, 0.88, title, fontsize=9.8, fontweight="bold", color=border_col,
+                     va="center", transform=axc.transAxes)
+            ys = [0.68, 0.51, 0.34]
+            for yy, txt in zip(ys, lines):
+                axc.text(0.44, yy, txt, fontsize=8.6, color=INK, va="center", transform=axc.transAxes)
+            axc.text(0.44, 0.14, verdict, fontsize=8.6, fontweight="bold", color=verdict_col,
+                     va="center", transform=axc.transAxes)
+            return x0, y0, cw, ch
+
+        # --- Card 1: Ring (1-Torus, C=1) ---
+        x0, y0, cw, ch = draw_card_frame(
+            0, "1. Ring (1-Torus, C = 1)", CORAL, "#FFFFFF",
+            [r"Degree: $d = 2$",
+             r"Spectral gap: $\lambda_W = \Theta(1/n^2)$",
+             r"Algo 1 & 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n\varepsilon})$"],
+            "LDP floor (mixing too slow)", CORAL
+        )
+        axg1 = fig.add_axes([x0 + 0.015, y0 + 0.03, cw * 0.38, ch * 0.72])
+        G1 = nx.cycle_graph(12)
+        pos1 = nx.circular_layout(G1)
+        nx.draw_networkx_edges(G1, pos1, ax=axg1, edge_color=CORAL, width=2.0)
+        nx.draw_networkx_nodes(G1, pos1, ax=axg1, node_color=CORAL, edgecolors=INK, linewidths=1.0, node_size=95)
+        axg1.set_xlim(-1.25, 1.25); axg1.set_ylim(-1.25, 1.25); axg1.axis("off")
+
+        # --- Card 2: 2D Torus (C=2, Donut) ---
+        if step >= 2:
+            x0, y0, cw, ch = draw_card_frame(
+                1, "2. 2D Torus (C = 2, Donut)", AMBER, "#FFFFFF",
+                [r"Degree: $d = 4$ (periodic grid)",
+                 r"Spectral gap: $\lambda_W = \Theta(1/n)$",
+                 r"Algo 1: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^{1.5}\varepsilon})$  |  Algo 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n\varepsilon})$"],
+                "More paths, still sub-optimal", AMBER
+            )
+            axg2 = fig.add_axes([x0 + 0.005, y0 + 0.01, cw * 0.41, ch * 0.78], projection="3d")
+            u = np.linspace(0, 2 * np.pi, 28)
+            v = np.linspace(0, 2 * np.pi, 18)
+            U, V = np.meshgrid(u, v)
+            R, r = 1.0, 0.42
+            X = (R + r * np.cos(V)) * np.cos(U)
+            Y = (R + r * np.cos(V)) * np.sin(U)
+            Z = r * np.sin(V)
+            axg2.plot_surface(X, Y, Z, color=AMBER, alpha=0.22, edgecolor=AMBER, lw=0.45, rstride=2, cstride=2)
+            axg2.view_init(elev=30, azim=35)
+            axg2.set_xlim(-1.35, 1.35); axg2.set_ylim(-1.35, 1.35); axg2.set_zlim(-0.9, 0.9)
+            axg2.set_facecolor((0, 0, 0, 0)); axg2.axis("off")
+
+        # --- Card 3: Complete Graph (Clique) ---
+        if step >= 3:
+            x0, y0, cw, ch = draw_card_frame(
+                2, "3. Complete Graph (Clique)", GREY, "#FFFFFF",
+                [r"Degree: $d = n - 1$",
+                 r"Spectral gap: $\lambda_W = 1$ (instant)",
+                 r"Algo 1: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n\varepsilon})$  |  Algo 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2\varepsilon})$"],
+                "Fast, but unscalable O(n) degree", GREY
+            )
+            axg3 = fig.add_axes([x0 + 0.015, y0 + 0.03, cw * 0.38, ch * 0.72])
+            G3 = nx.complete_graph(8)
+            pos3 = nx.circular_layout(G3)
+            nx.draw_networkx_edges(G3, pos3, ax=axg3, edge_color=GREY_L, width=1.1, alpha=0.75)
+            nx.draw_networkx_nodes(G3, pos3, ax=axg3, node_color=GREY, edgecolors=INK, linewidths=1.0, node_size=110)
+            axg3.set_xlim(-1.25, 1.25); axg3.set_ylim(-1.25, 1.25); axg3.axis("off")
+
+        # --- Card 4: Expanders (Exponential Graph & Hypercube) ---
+        if step >= 4:
+            x0, y0, cw, ch = draw_card_frame(
+                3, "4. Expanders (Exp. Graph / Hypercube)", TEAL, "#EBF7F5",
+                [r"Degree: $d = O(\log n)$ (e.g. $i \pm 2^k$)",
+                 r"Spectral gap: $\lambda_W = \Theta(1)$ (or $2/\log n$)",
+                 r"Algo 1 & 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2\varepsilon})$"],
+                "Matches Central DP & scalable!", TEAL
+            )
+            axg4 = fig.add_axes([x0 + 0.015, y0 + 0.03, cw * 0.38, ch * 0.72])
+            G4 = nx.Graph(); G4.add_nodes_from(range(16))
+            for i in range(16):
+                for k in range(4):
+                    G4.add_edge(i, (i + (1 << k)) % 16)
+            pos4 = nx.circular_layout(G4)
+            nx.draw_networkx_edges(G4, pos4, ax=axg4, edge_color=TEAL, width=1.1, alpha=0.65)
+            nx.draw_networkx_nodes(G4, pos4, ax=axg4, node_color=BLUE, edgecolors=INK, linewidths=0.9, node_size=85)
+            axg4.set_xlim(-1.25, 1.25); axg4.set_ylim(-1.25, 1.25); axg4.axis("off")
+
+        save_fig(fig, f"s14_topos_{step}")
+
+# =========================================================================
+# S15 : Table 1 + Privacy-Utility-Scalability Sweet Spot (2 clicks)
 # =========================================================================
 def build_s15_table1_topos():
-    for step in (1, 2, 3):
+    for step in (1, 2):
         fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
         if step == 1:
             ax = fig.add_subplot(111); ax.axis('off')
@@ -442,40 +547,19 @@ def build_s15_table1_topos():
                 if r == 2: cell.set_facecolor("#E6F5F3")
             ax.set_title("Table 1 (Muffliato, NeurIPS 2022) — Utility under Fixed Mean Privacy Loss", fontsize=11.5, fontweight='bold', color=INK, pad=6)
 
-        elif step == 2:
-            ax1 = fig.add_subplot(121); ax2 = fig.add_subplot(122)
-            # Exponential graph n=16
-            G_exp = nx.Graph(); G_exp.add_nodes_from(range(16))
-            for i in range(16):
-                for k in range(4): G_exp.add_edge(i, (i + (1 << k)) % 16)
-            pos_e = nx.circular_layout(G_exp)
-            nx.draw_networkx_edges(G_exp, pos_e, ax=ax1, edge_color=BLUE_L, width=1.4, alpha=0.65)
-            nx.draw_networkx_nodes(G_exp, pos_e, ax=ax1, node_color=BLUE, node_size=260, edgecolors=INK)
-            ax1.set_title("Exponential Graph (n = 16)\nEdges: i ± 2^k mod n  |  d = log₂(n) = 4", fontsize=10, fontweight='bold', color=BLUE_D)
-            ax1.axis('off')
-
-            # Hypercube Q4
-            G_q = nx.hypercube_graph(4)
-            pos_q = {nd: np.array([nd[0]*2 + nd[2]*0.75 - nd[3]*0.38, nd[1]*2 + nd[2]*0.75 + nd[3]*0.38]) for nd in G_q.nodes()}
-            nx.draw_networkx_edges(G_q, pos_q, ax=ax2, edge_color=TEAL, width=1.6, alpha=0.75)
-            nx.draw_networkx_nodes(G_q, pos_q, ax=ax2, node_color=VIOLET, node_size=260, edgecolors=INK)
-            ax2.set_title("Hypercube Q₄ (n = 2⁴ = 16)\nHamming distance 1  |  λ_W = 2 / log₂(n)", fontsize=10, fontweight='bold', color=VIOLET)
-            ax2.axis('off')
-
         else:
             ax = fig.add_subplot(111)
             topos = [
-                ("Ring (C=1)", 2, 1.0, CORAL, 2.2, 0.02, "left"),
-                ("2-Torus", 4, 1.5, AMBER, 2.2, -0.02, "left"),
-                ("3-Torus", 6, 1.67, VIOLET, 2.2, -0.02, "left"),
-                ("Expander / Exp. Graph", 10, 1.95, TEAL, 2.6, -0.02, "left"),
+                ("Ring (1-Torus)", 2, 1.0, CORAL, 2.2, 0.02, "left"),
+                ("2D Torus (C=2)", 4, 1.5, AMBER, 2.2, -0.01, "left"),
+                ("Expander / Exp. Graph / Hypercube", 10, 1.95, TEAL, 2.6, -0.02, "left"),
                 ("Complete (Clique)", 50, 2.0, GREY_L, -1.8, -0.15, "right"),
             ]
             for name, d, exp, col, dx, dy, ha in topos:
                 ax.scatter([d], [exp], s=300, color=col, edgecolors=INK, lw=1.5, zorder=5)
                 ax.text(d + dx, exp + dy, name, ha=ha, va='center', fontweight='bold', fontsize=9.5, color=col)
-            ax.add_patch(mpatches.FancyBboxPatch((7.5, 1.80), 21.5, 0.28, boxstyle="round,pad=0.04", ec=TEAL, fc=TEAL, alpha=0.09, lw=2, ls="--"))
-            ax.text(18.2, 2.15, r"SWEET SPOT: Big $\sqrt{\lambda_W} / d$", color=TEAL, fontweight='bold', fontsize=9.5, ha='center')
+            ax.add_patch(mpatches.FancyBboxPatch((7.5, 1.80), 27.0, 0.28, boxstyle="round,pad=0.04", ec=TEAL, fc=TEAL, alpha=0.09, lw=2, ls="--"))
+            ax.text(21.0, 2.15, r"SWEET SPOT: Big $\sqrt{\lambda_W} / d$", color=TEAL, fontweight='bold', fontsize=9.5, ha='center')
             ax.axhline(2.0, color=TEAL, ls=":", alpha=0.6); ax.axhline(1.0, color=CORAL, ls=":", alpha=0.6)
             ax.set_xlim(0, 56); ax.set_ylim(0.82, 2.28)
             ax.set_xlabel("Node Degree $d$ (Scalability Cost)", fontsize=10, fontweight='bold')
@@ -751,6 +835,7 @@ if __name__ == "__main__":
     build_s10_spectral_gap()
     build_s11_chebyshev()
     build_s13_sync_vs_rand()
+    build_s14_topos()
     build_s15_table1_topos()
     build_s17_dsgd()
     build_s18_paper_exps()

@@ -5,9 +5,9 @@ formula: Theorem 4 (Erdős-Rényi, q = c ln(n)/n):   Prob q → LDP   |   Prob (
 caption: Live animation: resampling G_t ~ G(n, q) via shared seed reshuffles neighbors and smooths privacy loss uniformly.
 ---
 
-# Fixing the Achilles Heel: Dynamic Erdős-Rényi Graphs
+# One Remaining Weakness: Direct Neighbors on Static Graphs
 
-> On a static graph, direct neighbors get zero amplification: resampling the graph every round fixes it.
+> Even on an Expander, static neighbors get zero amplification: resampling Erdős-Rényi graphs fixes it.
 
 ## Notes
 

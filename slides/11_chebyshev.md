@@ -4,9 +4,9 @@ steps: s11_chebyshev_1, s11_chebyshev_2, s11_chebyshev_3
 caption: Order-2 Chebyshev acceleration (Algo 1) replaces λ_W with √λ_W via critical damping γ(λ_W) ∈ (1, 2).
 ---
 
-# Why Chebyshev? Gaining a Square Root on λ_W
+# Accelerating Mixing: Order-2 Chebyshev Gossip
 
-> Fewer iterations to reach consensus means fewer messages exchanged: and strictly less privacy leakage.
+> Standard gossip mixes at rate λ_W: adding 1-step momentum cuts stopping time to 1/√λ_W and reduces leakage.
 
 ## Notes
 

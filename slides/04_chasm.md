@@ -4,9 +4,9 @@ steps: s04_chasm_1, s04_chasm_2, s04_chasm_3
 caption: Mean squared error vs. number of users n (log-log). Click to reveal the factor-n chasm and Muffliato's goal.
 ---
 
-# Why Care? The Factor-n Privacy-Utility Chasm
+# The Factor-n Privacy-Utility Chasm
 
-> Local DP pays an enormous utility price: can peer-to-peer reach Central DP without a server?
+> Without a trusted server, Local DP degrades error by a factor of n: can peer-to-peer close the gap?
 
 ## Notes
 

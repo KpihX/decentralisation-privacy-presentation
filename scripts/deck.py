@@ -460,7 +460,8 @@ def build() -> Path:
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     deck.save(str(TARGET))
     words = sum(len(s.notes.split()) for s in everything if not s.annexe)
-    print(f"SUCCESS: {page_num} main slides + {annex_num} proof annexes ({total_clicks} on-click animations + 4 looping MP4s)")
+    movie_count = sum(1 for s in everything if s.kind == "movie")
+    print(f"SUCCESS: {page_num} main slides + {annex_num} proof annexes ({total_clicks} on-click animations + {movie_count} looping MP4s)")
     print(f"Output : {TARGET}")
     print(f"Speaker notes: {words} words (~{words / 140:.1f} min read aloud)")
     return TARGET

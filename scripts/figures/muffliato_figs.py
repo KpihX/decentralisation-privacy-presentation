@@ -336,47 +336,55 @@ def build_s10_spectral_gap():
         save_fig(fig, f"s10_spectral_gap_{step}")
 
 # =========================================================================
-# S11 : Why Chebyshev? Optimal gamma(lambda_W) & Theorem 2 (3 clicks)
+# S11 : Accelerating Mixing — Order-2 Chebyshev Recursion & gamma(lambda_W) (3 clicks)
 # =========================================================================
 def build_s11_chebyshev():
-    t = np.arange(0, 80)
-    lam = 0.04
-    err1 = np.exp(-t * lam)
-    err2 = np.minimum(2 * np.exp(-t * np.sqrt(2 * lam)), 1.0)
     lams = np.linspace(0.005, 1.0, 250)
     gammas = 2.0 * (1.0 - np.sqrt(lams * (1.0 - lams / 4.0))) / ((1.0 - lams / 2.0) ** 2)
 
     for step in (1, 2, 3):
         fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax1 = fig.add_axes([0.08, 0.16, 0.39, 0.72])
+        ax1 = fig.add_axes([0.02, 0.04, 0.48, 0.92]); ax1.axis("off")
         ax2 = fig.add_axes([0.57, 0.16, 0.40, 0.72])
 
-        ax1.plot(t, err1, color=CORAL, lw=2.8, label=r"Order 1 (Standard): $e^{-t\lambda_W}$")
-        if step >= 2:
-            ax1.plot(t, err2, color=TEAL, lw=2.8, label=r"Order 2 (Chebyshev): $2e^{-t\sqrt{2\lambda_W}}$")
-        ax1.set_yscale("log"); ax1.set_ylim(1e-3, 1.5); ax1.set_xlim(0, 80)
-        ax1.set_xlabel("Iterations $t$", fontsize=9.5, fontweight='bold')
-        ax1.set_ylabel("Consensus Error (log)", fontsize=9.5, fontweight='bold')
-        ax1.set_title(r"Gaining a Square Root on $\lambda_W$", fontsize=10.5, fontweight='bold', color=INK)
-        ax1.legend(frameon=True, fontsize=8.5, loc="lower left"); ax1.grid(True, ls=":", alpha=0.4)
+        # Left card 1: Order 1 bottleneck
+        ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.68), 0.96, 0.27, boxstyle="round,pad=0.015,rounding_size=0.03",
+                                              fc="#FDF2F2", ec=CORAL, lw=1.5))
+        ax1.text(0.06, 0.88, "Order 1 (Standard Gossip): Memoryless", fontsize=10, fontweight="bold", color=CORAL)
+        ax1.text(0.06, 0.75, r"$x^{t+1} = W x^t \quad\Rightarrow\quad T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\lambda_W)$",
+                 fontsize=10.5, color=INK)
 
         if step >= 2:
+            # Left card 2: Order 2 Chebyshev recursion
+            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.34), 0.96, 0.29, boxstyle="round,pad=0.015,rounding_size=0.03",
+                                                  fc="#F3EFFA", ec=VIOLET, lw=1.6))
+            ax1.text(0.06, 0.56, "Order 2 (Chebyshev, Algo 1): 1-Step Momentum", fontsize=10, fontweight="bold", color=VIOLET)
+            ax1.text(0.06, 0.42, r"$x^{t+1} = \gamma W x^t + (1 - \gamma) x^{t-1}$", fontsize=11.5, color=INK)
+
             ax2.plot(lams, gammas, color=VIOLET, lw=3.0)
             ax2.fill_between(lams, 1.0, gammas, color=VIOLET, alpha=0.10)
             ax2.set_xlim(0.0, 1.02); ax2.set_ylim(0.95, 2.08)
-            ax2.set_xlabel(r"Spectral Gap $\lambda_W \in (0, 1]$", fontsize=9.5, fontweight='bold')
-            ax2.set_ylabel(r"Momentum $\gamma \in (1, 2)$", fontsize=9.5, fontweight='bold')
-            ax2.set_title(r"Critical Damping $\gamma(\lambda_W)$ (Algo 1)", fontsize=10.5, fontweight='bold', color=VIOLET)
+            ax2.set_xlabel(r"Spectral Gap $\lambda_W \in (0, 1]$", fontsize=9.5, fontweight="bold")
+            ax2.set_ylabel(r"Momentum $\gamma \in (1, 2)$", fontsize=9.5, fontweight="bold")
+            ax2.set_title(r"Critical Damping $\gamma(\lambda_W)$ (Algo 1)", fontsize=10.5, fontweight="bold", color=VIOLET)
             ax2.annotate("Slow graph (Ring)\n$\\gamma \\to 2$ (High inertia)", xy=(0.03, 1.72), xytext=(0.30, 1.82),
-                         arrowprops=dict(arrowstyle="->", color=INK, lw=1.4), fontsize=8.5, fontweight='bold')
+                         arrowprops=dict(arrowstyle="->", color=INK, lw=1.4), fontsize=8.5, fontweight="bold")
             ax2.grid(True, ls=":", alpha=0.4)
-            if step == 3:
-                ax2.text(0.64, 1.48, r"Theorem 2:" + "\n" + r"$T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$" + "\nFewer steps = Less leakage!",
-                         ha='center', va='center', fontsize=9.2, fontweight='bold', color=TEAL,
-                         bbox=dict(boxstyle="round,pad=0.35", fc="#E6F5F3", ec=TEAL, lw=1.5))
         else:
-            ax2.axis('off')
-            ax2.text(0.5, 0.5, r"Order 1: $x^{t+1} = W x^t$" + "\n(Memoryless — too slow!)", ha='center', va='center', fontsize=11, fontweight='bold', color=CORAL)
+            ax2.axis("off")
+            ax2.text(0.5, 0.5, "How can we cut\nstopping time without\nextra communication?", ha="center", va="center",
+                     fontsize=11.5, fontweight="bold", color=GREY_L)
+
+        if step >= 3:
+            # Left card 3: Theorem 2 + Post-processing privacy
+            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.04), 0.96, 0.25, boxstyle="round,pad=0.015,rounding_size=0.03",
+                                                  fc="#E6F5F3", ec=TEAL, lw=1.6))
+            ax1.text(0.06, 0.22, "Theorem 2: Square-Root Speedup + Same Privacy", fontsize=9.8, fontweight="bold", color=TEAL)
+            ax1.text(0.06, 0.10, r"$T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$  (post-processing $\Rightarrow$ Thm 1 holds!)",
+                     fontsize=9.6, color=INK)
+            ax2.text(0.64, 1.48, r"$\gamma = 2\frac{1 - \sqrt{\lambda_W(1-\lambda_W/4)}}{(1-\lambda_W/2)^2}$" + "\nFewer steps = Less leakage!",
+                     ha="center", va="center", fontsize=9.2, fontweight="bold", color=TEAL,
+                     bbox=dict(boxstyle="round,pad=0.35", fc="#E6F5F3", ec=TEAL, lw=1.5))
 
         save_fig(fig, f"s11_chebyshev_{step}")
 
@@ -609,139 +617,81 @@ def build_s17_dsgd():
         save_fig(fig, f"s17_dsgd_{step}")
 
 # =========================================================================
-# S18 : Paper Experiments Summary (Section 5 — Fig 1a, 1b, 1c) (3 clicks)
+# S18 : Experiments I — Synthetic Graphs Gallery + Real code_fig1a (2 clicks)
 # =========================================================================
-def build_s18_paper_exps():
-    for step in (1, 2, 3):
+def build_s18_exp_syn():
+    import matplotlib.image as mpimg
+    img_1a = mpimg.imread(ROOT / "assets/paper_figs/code_fig1a.png")
+
+    # Pre-build deterministic small visual examples of the 4 Experiment 1 graphs
+    # 1. Exponential (Hypercube Q4, n=16)
+    G_hc = nx.hypercube_graph(4)
+    pos_hc = {nd: np.array([nd[0]*2 + nd[2]*0.75 - nd[3]*0.38, nd[1]*2 + nd[2]*0.75 + nd[3]*0.38]) for nd in G_hc.nodes()}
+    # 2. Erdős-Rényi (n=20)
+    G_er = nx.gnp_random_graph(20, 0.24, seed=7)
+    pos_er = nx.spring_layout(G_er, seed=7)
+    # 3. Random Geometric Graph (n=40 in unit square, radius=0.28)
+    rng = np.random.default_rng(42)
+    pos_geo = {i: (rng.random(), rng.random()) for i in range(40)}
+    G_geo = nx.random_geometric_graph(40, 0.28, pos=pos_geo)
+    # 4. 2D Grid (5x5)
+    G_grd = nx.grid_2d_graph(5, 5)
+    pos_grd = {nd: (nd[0], nd[1]) for nd in G_grd.nodes()}
+
+    mini_boxes = [
+        (0.02, 0.51, 0.22, 0.43, "Exponential (Hypercube)", CORAL, G_hc, pos_hc, 55, 1.0),
+        (0.26, 0.51, 0.22, 0.43, "Erdős-Rényi G(n, q)", VIOLET, G_er, pos_er, 50, 0.85),
+        (0.02, 0.04, 0.22, 0.43, "Random Geometric (Radius r)", AMBER, G_geo, pos_geo, 32, 0.75),
+        (0.26, 0.04, 0.22, 0.43, "2D Grid (Lattice)", BLUE, G_grd, pos_grd, 42, 1.0),
+    ]
+
+    for step in (1, 2):
         fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        axes = [
-            fig.add_axes([0.07, 0.16, 0.25, 0.68]),
-            fig.add_axes([0.40, 0.16, 0.24, 0.68]),
-            fig.add_axes([0.72, 0.16, 0.25, 0.68]),
-        ]
-        # Panel 1: Fig 1a Synthetic n=2048
-        d_exp = np.arange(1, 11)
-        d_grid = np.arange(1, 25)
-        axes[0].plot([1, 25], [1.0, 1.0], color=CORAL, ls="--", lw=2, label="LDP")
-        axes[0].plot(d_exp, 10 ** (-0.42 * (d_exp - 1)), color=BLUE, lw=2.5, label="Exponential")
-        axes[0].plot(d_exp[:8], 10 ** (-0.38 * (d_exp[:8] - 1)), color=TEAL, lw=2.2, label="Erdős-Rényi")
-        axes[0].plot(d_grid, 10 ** (-0.16 * (d_grid - 1)), color=AMBER, lw=2.2, label="2D Grid")
-        axes[0].set_yscale("log"); axes[0].set_ylim(1e-5, 2.5); axes[0].set_xlim(1, 25)
-        axes[0].set_xlabel("Shortest Path Length", fontsize=8.5, fontweight='bold')
-        axes[0].set_ylabel("Privacy Loss", fontsize=8.5, fontweight='bold')
-        axes[0].set_title("Fig 1(a): Synthetic (n=2048)\nUp to 10⁵× amplification!", fontsize=9.2, fontweight='bold', color=BLUE_D)
-        axes[0].legend(frameon=False, fontsize=7.5, loc="lower left"); axes[0].grid(True, ls=":", alpha=0.4)
+        # Left 2x2 graph examples
+        for x0, y0, w, h, title, col, Gx, posx, nsz, ew in mini_boxes:
+            axf = fig.add_axes([x0, y0, w, h]); axf.axis("off")
+            axf.add_patch(mpatches.FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.05",
+                                                  fc="#FFFFFF", ec=GREY_P, lw=1.2, transform=axf.transAxes))
+            axf.text(0.5, 0.90, title, ha="center", va="center", fontsize=8.0, fontweight="bold",
+                     color=col, transform=axf.transAxes)
+            axg = fig.add_axes([x0 + 0.012, y0 + 0.02, w - 0.024, h - 0.09])
+            nx.draw_networkx_edges(Gx, posx, ax=axg, edge_color=col, width=ew, alpha=0.55)
+            nx.draw_networkx_nodes(Gx, posx, ax=axg, node_color=col, edgecolors=INK, linewidths=0.6, node_size=nsz)
+            axg.axis("off")
 
-        # Panel 2: Fig 1b Facebook Ego
+        # Right: real Figure 1(a) reproduced from authors' muffliato.py
+        axr = fig.add_axes([0.50, 0.03, 0.48, 0.94]); axr.axis("off")
         if step >= 2:
-            cats = ["Same Cluster\n(Direct Friends)", "Adjacent\nCommunity", "Distant\nCommunities"]
-            vals = [0.85, 0.14, 0.02]
-            axes[1].bar(cats, vals, color=[CORAL, AMBER, TEAL], width=0.55, edgecolor=INK)
-            axes[1].set_ylim(0, 1.05)
-            axes[1].set_ylabel("Relative Privacy Loss", fontsize=8.5, fontweight='bold')
-            axes[1].set_title("Fig 1(b): Facebook Ego Graph\nLeakage stays inside cluster!", fontsize=9.2, fontweight='bold', color=TEAL)
-            axes[1].tick_params(axis='x', labelsize=7.2)
-            axes[1].grid(axis='y', ls=":", alpha=0.4)
+            axr.imshow(img_1a)
         else:
-            axes[1].axis('off'); axes[1].text(0.5, 0.5, "Next: Real-World\nSocial Graphs", ha='center', va='center', fontsize=10, color=GREY_L, fontweight='bold')
+            axr.text(0.5, 0.5, "Next: Privacy Loss vs. Distance\nReproduced from muffliato.py",
+                     ha="center", va="center", fontsize=11.5, fontweight="bold", color=GREY_L,
+                     transform=axr.transAxes)
 
-        # Panel 3: Fig 1c UCI Housing Logistic Regression
-        if step >= 3:
-            iters = np.arange(0, 9)
-            acc_central = 0.52 + 0.34 * (1 - np.exp(-0.55 * iters))
-            acc_muff = 0.52 + 0.33 * (1 - np.exp(-0.50 * iters))
-            acc_ldp = 0.52 + 0.06 * np.sin(iters)  # diverges / flat
-            axes[2].plot(iters, acc_central, color=INK, lw=2.5, ls="--", label="Central DP")
-            axes[2].plot(iters, acc_muff, color=BLUE, lw=2.8, label="Muffliato-GD")
-            axes[2].plot(iters, acc_ldp, color=CORAL, lw=2.0, ls=":", label="LDP-GD")
-            axes[2].set_ylim(0.45, 0.95)
-            axes[2].set_xlabel("Iterations", fontsize=8.5, fontweight='bold')
-            axes[2].set_ylabel("Test Accuracy", fontsize=8.5, fontweight='bold')
-            axes[2].set_title("Fig 1(c): UCI Housing (n=4000)\nMatches Central DP!", fontsize=9.2, fontweight='bold', color=VIOLET)
-            axes[2].legend(frameon=False, fontsize=7.5, loc="center right"); axes[2].grid(True, ls=":", alpha=0.4)
-        else:
-            axes[2].axis('off'); axes[2].text(0.5, 0.5, "Next: Real Data\nLogistic Regression", ha='center', va='center', fontsize=10, color=GREY_L, fontweight='bold')
-
-        save_fig(fig, f"s18_paper_exps_{step}")
+        save_fig(fig, f"s18_exp_syn_{step}")
 
 # =========================================================================
-# S19 : Our Empirical Investigation (n=36 Simulator) (3 clicks)
+# S19 : Experiments II — Real Facebook Ego (figb.py) & UCI Housing (gd.py) (2 clicks)
 # =========================================================================
-def build_s19_our_exp():
-    np.random.seed(42)
-    n, T_max = 36, 35
-    graphs = {
-        'Ring (1D)': (nx.cycle_graph(n), CORAL),
-        '2D Torus (6×6)': (nx.grid_2d_graph(6, 6, periodic=True), AMBER),
-        'Expander (4-reg)': (nx.random_regular_graph(4, n, seed=42), TEAL)
-    }
-    J = np.ones((n, n)) / n
-    data = {}
-    cum_to_stop = {}
-    t_stops = {}
-    for name, (G, col) in graphs.items():
-        A = nx.to_numpy_array(G)
-        d_max = np.max(np.sum(A, axis=1))
-        W = A / (d_max + 1.0)
-        np.fill_diagonal(W, 1.0 - np.sum(W, axis=1))
-        Wt = np.eye(n)
-        non_n = [v for v in range(n) if v != 0 and A[0, v] == 0]
-        neigh = [v for v in range(n) if A[0, v] > 0]
-        ld, ln = [], []
-        cum_d, t_stop = 0.0, None
-        for t in range(1, 260):
-            Wt = Wt @ W
-            sl = np.zeros(n)
-            for v in range(n):
-                for w in np.where(A[v, :] > 0)[0]:
-                    sl[v] += (Wt[0, w] ** 2) / np.sum(Wt[:, w] ** 2)
-            md = float(np.mean(sl[non_n]))
-            mn = float(np.mean(sl[neigh]))
-            if t < T_max:
-                ld.append(md); ln.append(mn)
-            if t_stop is None:
-                cum_d += md
-                if np.linalg.norm(Wt - J, 'fro') / np.linalg.norm(np.eye(n) - J, 'fro') < 0.05:
-                    t_stop = t
-        data[name] = (col, ld, ln)
-        cum_to_stop[name] = cum_d
-        t_stops[name] = t_stop or 260
+def build_s19_exp_real():
+    import matplotlib.image as mpimg
+    img_1b = mpimg.imread(ROOT / "assets/paper_figs/code_fig1b.png")
+    img_1c = mpimg.imread(ROOT / "assets/paper_figs/code_fig1c.png")
 
-    for step in (1, 2, 3):
+    for step in (1, 2):
         fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax1 = fig.add_axes([0.08, 0.16, 0.39, 0.70])
-        ax2 = fig.add_axes([0.57, 0.16, 0.39, 0.70])
+        ax1 = fig.add_axes([0.02, 0.03, 0.47, 0.94]); ax1.axis("off")
+        ax1.imshow(img_1b)
 
-        names = list(graphs.keys())
-        vals = [cum_to_stop[nm] for nm in names]
-        cols = [graphs[nm][1] for nm in names]
-        bars = ax1.bar(names, vals, color=cols, edgecolor=INK, lw=1.2, width=0.55)
-        for b, nm, v in zip(bars, names, vals):
-            ax1.text(b.get_x() + b.get_width()/2, v + max(vals)*0.03,
-                     f"{v:.2f}\n($T_{{stop}}={t_stops[nm]}$)", ha='center', va='bottom', fontsize=8.5, fontweight='bold', color=INK)
-        ax1.set_ylim(0, max(vals) * 1.24)
-        ax1.set_title("1. Total Leakage to Reach Consensus (n=36)", fontsize=10, fontweight='bold', color=INK)
-        ax1.set_ylabel("Cumulative Distant Leakage (Thm 1)", fontsize=9.2, fontweight='bold')
-        ax1.tick_params(axis='x', labelsize=8.5)
-        ax1.grid(axis='y', ls=":", alpha=0.4)
-
+        ax2 = fig.add_axes([0.51, 0.03, 0.47, 0.94]); ax2.axis("off")
         if step >= 2:
-            _, ld_e, ln_e = data['Expander (4-reg)']
-            ax2.plot(range(1, T_max), ln_e, color=CORAL, lw=2.5, label="Direct Neighbor (Static Expander)")
-            ax2.plot(range(1, T_max), ld_e, color=TEAL, lw=2.5, label="Distant Node (Static Expander)")
-            if step == 3:
-                q = 4.0 / n
-                dyn = [q * ln_e[i] + (1 - q) * ld_e[i] for i in range(len(ld_e))]
-                ax2.plot(range(1, T_max), dyn, color=BLUE, lw=2.8, ls="--", label="Dynamic Erdős-Rényi (Mean)")
-            ax2.set_title("2. Exposing & Fixing the Static Neighbor Gap", fontsize=10, fontweight='bold', color=INK)
-            ax2.set_xlabel("Iterations $t$", fontsize=9.5, fontweight='bold')
-            ax2.set_ylabel("Per-Step Normalized Leakage", fontsize=9.2, fontweight='bold')
-            ax2.legend(frameon=False, fontsize=8.2, loc="upper right"); ax2.grid(True, ls=":", alpha=0.4)
+            ax2.imshow(img_1c)
         else:
-            ax2.axis('off')
-            ax2.text(0.5, 0.5, "Next: What happens to\na DIRECT neighbor?", ha='center', va='center', fontsize=11, fontweight='bold', color=CORAL)
+            ax2.text(0.5, 0.5, "Next: UCI Housing\nDecentralized Logistic Regression\n(Reproduced from gd.py)",
+                     ha="center", va="center", fontsize=11.5, fontweight="bold", color=GREY_L,
+                     transform=ax2.transAxes)
 
-        save_fig(fig, f"s19_our_exp_{step}")
+        save_fig(fig, f"s19_exp_real_{step}")
 
 # =========================================================================
 # ANNEXES A1 - A5 (Full Mathematical Proofs & Deep Dives)
@@ -838,8 +788,8 @@ if __name__ == "__main__":
     build_s14_topos()
     build_s15_table1_topos()
     build_s17_dsgd()
-    build_s18_paper_exps()
-    build_s19_our_exp()
+    build_s18_exp_syn()
+    build_s19_exp_real()
     build_annexes()
     print("ALL 41 progressive visual figures + 5 proof annexes generated cleanly!")
 

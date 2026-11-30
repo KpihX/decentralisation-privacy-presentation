@@ -30,11 +30,11 @@ AISTATS 2022 · Token
 
 ## Act III · Muffliato {blue}
 
-**Ivann (KπX)**
+**Ivann KAMDEM**
 NeurIPS 2022 · Gossip
 
 Arbitrary graphs, **Chebyshev**, **Expanders** match Central DP!
 
 ## Notes
 
-Here is the 4-speaker spine of our 20-minute talk: Nicolas opens with the preamble and problem framing; Anh-Mai proves decentralization without noise fails; Samuel introduces Network DP via token walks; Ivann (KπX) generalizes to arbitrary gossip graphs and D-SGD with Muffliato; and we close jointly with our unifying investigation and perspectives.
+Here is the 4-speaker spine of our 20-minute talk: Nicolas opens with the preamble and problem framing; Anh-Mai proves decentralization without noise fails; Samuel introduces Network DP via token walks; Ivann KAMDEM generalizes to arbitrary gossip graphs and D-SGD with Muffliato; and we close jointly with our unifying investigation and perspectives.

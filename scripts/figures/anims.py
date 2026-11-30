@@ -183,8 +183,7 @@ def anim_chebyshev_race() -> None:
     W = np.eye(n) * 0.5 + A * 0.25
     eigs = np.sort(np.abs(np.linalg.eigvals(W)))[::-1]
     lam_W = 1.0 - eigs[1]
-    val = np.clip(1.0 - (lam_W * (1.0 - lam_W / 4.0)) / ((1.0 - lam_W / 2.0) ** 2), 0.0, 1.0)
-    gamma = 2.0 * np.sqrt(val)
+    gamma = 2.0 * (1.0 - np.sqrt(lam_W * (1.0 - lam_W / 4.0))) / ((1.0 - lam_W / 2.0) ** 2)
 
     x0 = np.zeros(n); x0[0] = 1.0
     mean_x = np.mean(x0)

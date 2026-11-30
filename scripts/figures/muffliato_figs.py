@@ -45,7 +45,7 @@ def build_s04_chasm():
             # Show Muffliato target band
             err_muff = 2.5 / (n_vals ** 2)
             ax.plot(n_vals, err_muff, color=BLUE, lw=3.0, ls="--", label=r"Muffliato Goal (Peer-to-Peer, No Server):  $\tilde{\mathcal{O}}\left(\frac{\alpha\Delta^2}{n^2\varepsilon}\right)$")
-            ax.annotate("Can decentralization alone\nclose this factor-n gap?", xy=(120, 2.5/120**2), xytext=(22, 2e-6),
+            ax.annotate("Can decentralization alone\nclose this factor-n gap?", xy=(120, 2.5/120**2), xytext=(18, 1.4e-5),
                         arrowprops=dict(arrowstyle="->", color=BLUE, lw=2.0),
                         fontsize=10.5, fontweight='bold', color=BLUE,
                         bbox=dict(boxstyle="round,pad=0.4", fc=BLUE_P, ec=BLUE, lw=1.2))
@@ -83,22 +83,22 @@ def build_s05_ldp_vs_view():
             ax1.set_title("Local DP Assumption (Too Pessimistic)\nAdversary sees EVERY wire → Noise ~ 1/n", fontsize=10.5, fontweight='bold', color=CORAL)
         else:
             ax1.set_title("Peer-to-Peer Decentralized Network\nUsers only talk along graph edges", fontsize=10.5, fontweight='bold', color=INK)
-        ax1.set_xlim(-1.4, 1.4); ax1.set_ylim(-1.3, 1.3); ax1.axis('off')
+        ax1.set_xlim(-1.55, 1.55); ax1.set_ylim(-1.32, 1.32); ax1.axis('off')
 
         # Right panel
-        ax2.set_xlim(-1.4, 1.4); ax2.set_ylim(-1.3, 1.3); ax2.axis('off')
+        ax2.set_xlim(-1.82, 1.82); ax2.set_ylim(-1.32, 1.32); ax2.axis('off')
         if step >= 3:
             nx.draw_networkx_edges(G, pos, ax=ax2, edge_color=GREY_P, width=2.0)
             nx.draw_networkx_edges(G, pos, edgelist=[(2, 3), (3, 4)], ax=ax2, edge_color=TEAL, width=4.0)
             cols = [BLUE if i == 0 else (CORAL if i == 3 else (TEAL if i in (2, 4) else GREY_P)) for i in range(6)]
-            nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=cols, edgecolors=INK, linewidths=2.0, node_size=950)
-            lbl2 = {0: "u", 3: "v", 2: "w₁", 4: "w₂", 1: "·", 5: "·"}
+            nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=cols, edgecolors=INK, linewidths=2.0, node_size=900)
+            lbl2 = {0: "u", 3: "v", 2: r"$w_1$", 4: r"$w_2$", 1: "·", 5: "·"}
             nx.draw_networkx_labels(G, pos, labels=lbl2, ax=ax2, font_size=10, font_weight='bold', font_color="white")
             for t_obj in ax2.texts:
                 if t_obj.get_text() == "·": t_obj.set_color(INK)
-            ax2.text(pos[0][0], pos[0][1] - 0.32, "Source u\n(x_u + η_u)", ha='center', fontsize=8.5, fontweight='bold', color=BLUE)
-            ax2.text(pos[3][0], pos[3][1] - 0.32, "Observer v\n(View O_v)", ha='center', fontsize=8.5, fontweight='bold', color=CORAL)
-            ax2.set_title("Network Reality (Pairwise Network DP)\nv ONLY observes direct neighbors w₁, w₂!", fontsize=10.5, fontweight='bold', color=TEAL)
+            ax2.text(pos[0][0] + 0.24, pos[0][1], "Source $u$\n($x_u + \\eta_u$)", ha='left', va='center', fontsize=8.5, fontweight='bold', color=BLUE)
+            ax2.text(pos[3][0] - 0.24, pos[3][1], "Observer $v$\n(View $\\mathcal{O}_v$)", ha='right', va='center', fontsize=8.5, fontweight='bold', color=CORAL)
+            ax2.set_title("Network Reality (Pairwise Network DP)\n$v$ ONLY observes direct neighbors $w_1, w_2$!", fontsize=10.5, fontweight='bold', color=TEAL)
         else:
             ax2.text(0, 0, "?", fontsize=54, fontweight='bold', color=GREY_P, ha='center', va='center')
 
@@ -118,21 +118,22 @@ def build_s06_pndp_rdp():
     opt_idx = np.argmin(eps_total)
 
     for step in (1, 2, 3):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER, gridspec_kw={"width_ratios": [1.15, 1.0]})
-        ax1.axis('off')
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        ax1 = fig.add_axes([0.02, 0.04, 0.50, 0.92]); ax1.axis('off')
+        ax2 = fig.add_axes([0.60, 0.16, 0.37, 0.72])
         # Left: Progressive formalism cards
         ax1.text(0.02, 0.90, "1. Rényi Differential Privacy (RDP)", fontsize=11, fontweight='bold', color=BLUE)
-        ax1.text(0.04, 0.77, r"$D_\alpha(P \| Q) = \frac{1}{\alpha - 1}\ln\int p(z)^\alpha q(z)^{1-\alpha}dz \;\to\; D_{\mathrm{KL}}(P\|Q)$", fontsize=10, color=INK)
-        ax1.text(0.04, 0.66, r"• Linear composition: $\varepsilon_1 + \varepsilon_2$   • Gaussian: $D_\alpha = \frac{\alpha\Delta^2}{2\sigma^2}$", fontsize=9.2, color=GREY)
+        ax1.text(0.04, 0.77, r"$D_\alpha(P \| Q) = \frac{1}{\alpha - 1}\ln\int p(z)^\alpha q(z)^{1-\alpha}dz \;\to\; D_{\mathrm{KL}}(P\|Q)$", fontsize=9.8, color=INK)
+        ax1.text(0.04, 0.66, r"• Linear composition: $\varepsilon_1 + \varepsilon_2$   • Gaussian: $D_\alpha = \frac{\alpha\Delta^2}{2\sigma^2}$", fontsize=9.0, color=GREY)
 
         if step >= 2:
-            ax1.add_patch(mpatches.FancyBboxPatch((0.01, 0.30), 0.96, 0.28, boxstyle="round,pad=0.03", fc=BLUE_P, ec=BLUE, lw=1.5))
-            ax1.text(0.04, 0.51, "2. Definition 5: (α, f)-Pairwise Network DP (PNDP)", fontsize=10.5, fontweight='bold', color=BLUE_D)
-            ax1.text(0.04, 0.38, r"$D_\alpha(\mathcal{O}_v(\mathcal{A}(D)) \,\|\, \mathcal{O}_v(\mathcal{A}(D'))) \leq f(u,v) = \varepsilon_{u \to v}$", fontsize=10.5, color=INK)
+            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.30), 0.96, 0.28, boxstyle="round,pad=0.015,rounding_size=0.03", fc=BLUE_P, ec=BLUE, lw=1.5))
+            ax1.text(0.05, 0.50, r"2. Definition 5: $(\alpha, f)$-Pairwise Network DP (PNDP)", fontsize=10.2, fontweight='bold', color=BLUE_D)
+            ax1.text(0.05, 0.37, r"$D_\alpha(\mathcal{O}_v(\mathcal{A}(D)) \,\|\, \mathcal{O}_v(\mathcal{A}(D'))) \leq f(u,v) = \varepsilon_{u \to v}$", fontsize=10.0, color=INK)
 
         if step >= 3:
             ax1.text(0.02, 0.19, "3. Three Granularity Levels", fontsize=10.5, fontweight='bold', color=TEAL)
-            ax1.text(0.04, 0.06, r"Pairwise $\varepsilon_{u\to v}^T$  $\longrightarrow$  Node Mean $\bar{\varepsilon}_v = \frac{1}{n}\sum_{u\ne v}\varepsilon_{u\to v}^T$  $\longrightarrow$  Global $\bar{\varepsilon} = \max_v \bar{\varepsilon}_v$", fontsize=9.2, color=INK)
+            ax1.text(0.04, 0.06, r"Pairwise $\varepsilon_{u\to v}^T$  $\to$  Node Mean $\bar{\varepsilon}_v = \frac{1}{n}\sum_{u\ne v}\varepsilon_{u\to v}^T$  $\to$  Global $\bar{\varepsilon} = \max_v \bar{\varepsilon}_v$", fontsize=8.8, color=INK)
 
         # Right: Conversion U-curve (shown at step 3, hidden/teased before)
         if step >= 3:
@@ -140,21 +141,20 @@ def build_s06_pndp_rdp():
             ax2.plot(alphas, penalty, color=AMBER, ls="--", lw=1.8, label=r"Markov tail: $\frac{\ln(1/\delta)}{\alpha - 1}$")
             ax2.plot(alphas, eps_total, color=TEAL, lw=3.0, label=r"Total $\varepsilon(\alpha)$")
             ax2.scatter([alphas[opt_idx]], [eps_total[opt_idx]], color=CORAL, s=80, zorder=5)
-            ax2.annotate(f"Optimal α* = {alphas[opt_idx]:.1f}", xy=(alphas[opt_idx], eps_total[opt_idx]),
-                         xytext=(alphas[opt_idx] + 1.2, eps_total[opt_idx] + 2.2),
+            ax2.annotate(f"Optimal $\\alpha^*$ = {alphas[opt_idx]:.1f}", xy=(alphas[opt_idx], eps_total[opt_idx]),
+                         xytext=(alphas[opt_idx] - 3.6, eps_total[opt_idx] + 3.0),
                          arrowprops=dict(arrowstyle="->", color=CORAL, lw=1.5), fontsize=9, fontweight='bold', color=CORAL)
             ax2.set_ylim(0, 12); ax2.set_xlim(1, 12)
-            ax2.set_xlabel("Rényi Order  α > 1", fontsize=9.5, fontweight='bold')
-            ax2.set_ylabel("Converted (ε, δ)-DP  (δ = 10⁻⁵)", fontsize=9.5, fontweight='bold')
-            ax2.set_title("Why Optimize α? (Markov Conversion)", fontsize=10, fontweight='bold', color=INK)
-            ax2.legend(frameon=False, fontsize=8)
+            ax2.set_xlabel(r"Rényi Order $\alpha > 1$", fontsize=9.5, fontweight='bold')
+            ax2.set_ylabel(r"Converted $(\varepsilon, \delta)$-DP ($\delta = 10^{-5}$)", fontsize=9.5, fontweight='bold')
+            ax2.set_title(r"Why Optimize $\alpha$? (Markov Conversion)", fontsize=10, fontweight='bold', color=INK)
+            ax2.legend(frameon=False, fontsize=8, loc="upper right")
             ax2.grid(True, ls=":", alpha=0.4)
         else:
             ax2.axis('off')
             msg = "Next: How does α map\nto standard (ε, δ)-DP?" if step == 2 else "Why Rényi DP?\nClean Gaussian + Exact Composition"
             ax2.text(0.5, 0.5, msg, ha='center', va='center', fontsize=11, color=GREY_L, fontweight='bold')
 
-        plt.tight_layout()
         save_fig(fig, f"s06_pndp_rdp_{step}")
 
 # =========================================================================
@@ -170,17 +170,19 @@ def build_s07_gossip_steps():
 
     steps_t = [0, 1, 3, 18]
     titles = [
-        "Click 1 — t = 0 : Secret Injected at u (W⁰ = I)",
-        "Click 2 — t = 1 : 1 Hop — Distant Observer v Still Sees ZERO!",
-        "Click 3 — t = 3 : Signal Spreads — Intermediate Noise Mixes In",
-        "Click 4 — t = 18 : Relaxed! Wᵗ → (1/n)11ᵀ  ⇒  Signal Diluted to 1/n!"
+        r"$t = 0$: Secret Injected at $u$ ($W^0 = I$)",
+        r"$t = 1$: 1 Hop — Distant Observer $v$ Still Sees ZERO!",
+        r"$t = 3$: Signal Spreads — Intermediate Noise Mixes In",
+        r"$t = 18$: Relaxed! $W^t \to \frac{1}{n}\mathbf{1}\mathbf{1}^\top \;\Rightarrow\;$ Signal Diluted to $1/n$!"
     ]
 
     for idx, (t, ttl) in enumerate(zip(steps_t, titles), start=1):
         Wt = np.linalg.matrix_power(W, t)
         sig = Wt[0]  # signal from u=0
 
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER, gridspec_kw={"width_ratios": [1.35, 1.0]})
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        ax1 = fig.add_axes([0.02, 0.08, 0.56, 0.80])
+        ax2 = fig.add_axes([0.62, 0.16, 0.35, 0.72])
 
         # Left: Path Graph with live node values & signal bars
         nx.draw_networkx_edges(G, pos, ax=ax1, edge_color=GREY_L, width=3.0)
@@ -209,49 +211,75 @@ def build_s07_gossip_steps():
                 val = Wt[r, c]
                 ax2.text(c, r, f"{val:.2f}", ha='center', va='center', fontsize=8,
                          fontweight='bold', color="white" if val > 0.38 else INK)
-        ax2.set_title(f"Live Matrix  W^{t}  (Entries = Signal Weights)", fontsize=10, fontweight='bold', color=BLUE_D)
-        ax2.set_xlabel("Column w (Receiver)", fontsize=9)
-        ax2.set_ylabel("Row u (Source)", fontsize=9)
+        ax2.set_title(f"Live Matrix $W^{{{t}}}$ (Signal Weights)", fontsize=10, fontweight='bold', color=BLUE_D, pad=8)
+        ax2.set_xlabel("Column w (Receiver)", fontsize=9, fontweight='bold')
+        ax2.set_ylabel("Row u (Source)", fontsize=9, fontweight='bold')
         ax2.set_xticks(range(n)); ax2.set_yticks(range(n))
 
-        plt.tight_layout()
         save_fig(fig, f"s07_gossip_steps_{idx}")
 
 # =========================================================================
-# S08 : Theorem 1 — Anatomy of a Scalar SNR (3 clicks)
+# S08 : Theorem 1 - Signal over accumulated noise (3 clicks)
 # =========================================================================
 def build_s08_theorem1():
-    for step in (1, 2, 3):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER, gridspec_kw={"width_ratios": [1.35, 1.0]})
-        ax1.axis('off'); ax2.axis('off')
+    srcs = np.arange(1, 9)
+    col = np.array([0.04, 0.07, 0.16, 0.30, 0.17, 0.10, 0.07, 0.04])  # entries (W_{0:t})_{k,w}
+    u_idx = 3
 
-        # Formula box on left
-        ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.56), 0.95, 0.36, boxstyle="round,pad=0.03", fc=WASH, ec=BLUE, lw=1.8))
-        ax1.text(0.50, 0.85, "Theorem 1 — General Pairwise Privacy Loss (Eq. 6)", ha='center', fontsize=10.5, fontweight='bold', color=BLUE_D)
-        ax1.text(0.50, 0.69, r"$f(u, v) = \frac{\alpha\Delta^2}{2\sigma^2} \sum_{w \in \mathcal{V}} \sum_{t \in \mathcal{P}_{\{v,w\}}^T} \frac{(W_{0:t})_{u,w}^2}{\|(W_{0:t})_w\|^2}$",
-                 ha='center', fontsize=14, color=INK)
+    for step in (1, 2, 3):
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+
+        # Formula card (always visible)
+        axf = fig.add_axes([0.02, 0.58, 0.96, 0.38]); axf.axis("off")
+        axf.add_patch(mpatches.FancyBboxPatch((0.0, 0.0), 1.0, 1.0, boxstyle="round,pad=0,rounding_size=0.05",
+                                              fc=WASH, ec=BLUE, lw=1.8, transform=axf.transAxes))
+        axf.text(0.5, 0.82, "Theorem 1: privacy loss of gossip from u to v (Eq. 6)", ha="center", va="center",
+                 fontsize=11.5, fontweight="bold", color=BLUE_D, transform=axf.transAxes)
+        axf.text(0.5, 0.36, r"$f(u,v)=\frac{\alpha\Delta^2}{2\sigma^2}\;\sum_{w\in\mathcal{V}}\;\sum_{t\in\mathcal{P}^T_{\{v,w\}}}\;"
+                            r"\frac{(W_{0:t})_{u,w}^{2}}{\|(W_{0:t})_{w}\|^{2}}$",
+                 ha="center", va="center", fontsize=17, color=INK, transform=axf.transAxes)
+
+        if step == 1:
+            fig.text(0.5, 0.30, "How much of u's secret can v learn?", ha="center", va="center",
+                     fontsize=15, fontweight="bold", color=GREY_L)
+            fig.text(0.5, 0.18, "Every round t where v talks to a neighbor w adds one term.", ha="center",
+                     va="center", fontsize=11, color=GREY_L)
 
         if step >= 2:
-            ax1.text(0.04, 0.43, r"• Numerator $(W_{0:t})_{u,w}^2 \in \mathbb{R}_+$ : scalar entry (row $u$, col $w$) = Signal energy", fontsize=9.5, fontweight='bold', color=BLUE)
-            ax1.text(0.04, 0.32, r"• Denominator $\|(W_{0:t})_w\|^2 = \sum_k (W_{0:t})_{k,w}^2 \in \mathbb{R}_+$ : column norm² = Total noise", fontsize=9.5, fontweight='bold', color=TEAL)
+            axb = fig.add_axes([0.08, 0.12, 0.38, 0.33])
+            colors = [BLUE if i == u_idx else AMBER for i in range(len(srcs))]
+            axb.bar(srcs, col, color=colors, edgecolor=INK, lw=0.8, width=0.7)
+            axb.set_xticks(srcs)
+            axb.set_xticklabels([("u" if i == u_idx else str(k)) for i, k in enumerate(srcs)], fontsize=9)
+            axb.set_ylim(0, 0.40)
+            axb.set_yticks([0, 0.2, 0.4])
+            axb.tick_params(axis="y", labelsize=8)
+            axb.set_xlabel("Source node k", fontsize=9, fontweight="bold")
+            axb.set_ylabel(r"$(W_{0:t})_{k,w}$", fontsize=10)
+            axb.set_title("Who reaches relay w by round t?", fontsize=10, fontweight="bold", color=INK, pad=6)
+            axb.spines[["top", "right"]].set_visible(False)
+            axb.annotate("signal of u", xy=(srcs[u_idx], col[u_idx]), xytext=(6.2, 0.33),
+                         arrowprops=dict(arrowstyle="->", color=BLUE, lw=1.6), fontsize=9.5,
+                         fontweight="bold", color=BLUE)
 
-            # Right visual: 5x5 matrix highlighting row u, col w, and intersection scalar!
-            mat_ax = fig.add_axes([0.62, 0.25, 0.33, 0.58])
-            mat = np.full((5, 5), 0.12)
-            mat[:, 3] = 0.42  # column w
-            mat[1, 3] = 0.92  # entry (u, w)
-            mat_ax.imshow(mat, cmap="Blues", vmin=0, vmax=1)
-            mat_ax.text(3, 1, r"$(W)_{u,w}$", ha='center', va='center', fontsize=9, fontweight='bold', color="white")
-            mat_ax.add_patch(mpatches.Rectangle((2.5, -0.5), 1, 5, fill=False, ec=TEAL, lw=2.8))
-            mat_ax.add_patch(mpatches.Rectangle((2.5, 0.5), 1, 1, fill=False, ec=CORAL, lw=3.0))
-            mat_ax.set_xticks([3]); mat_ax.set_xticklabels(["col w\n(noise ||·||²)"], fontsize=9, fontweight='bold', color=TEAL)
-            mat_ax.set_yticks([1]); mat_ax.set_yticklabels(["row u"], fontsize=9, fontweight='bold', color=CORAL)
-            mat_ax.set_title("Why f(u, v) Is a Scalar SNR!", fontsize=10, fontweight='bold', color=INK)
+            axr = fig.add_axes([0.52, 0.30, 0.46, 0.20]); axr.axis("off")
+            axr.add_patch(mpatches.FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.06",
+                                                  fc="#FFFFFF", ec=GREY_L, lw=1.3, transform=axr.transAxes))
+            axr.text(0.5, 0.70, r"$\frac{\mathrm{signal\ of\ }u\ \mathrm{at}\ w}{\mathrm{noise\ piled\ up\ at}\ w}$",
+                     ha="center", va="center", fontsize=14, color=INK, transform=axr.transAxes)
+            axr.text(0.5, 0.20, "blue bar squared  /  all bars squared and summed", ha="center", va="center",
+                     fontsize=9.5, color=GREY, transform=axr.transAxes)
 
         if step >= 3:
-            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.04), 0.95, 0.22, boxstyle="round,pad=0.03", fc="#E6F5F3", ec=TEAL, lw=1.6))
-            ax1.text(0.50, 0.19, "Mean Privacy Loss towards v (Eq. 7)", ha='center', fontsize=9.5, fontweight='bold', color=TEAL)
-            ax1.text(0.50, 0.09, r"$\bar{\varepsilon}_v = \frac{\alpha\Delta^2 \, T_v}{2 n \sigma^2} \;\;\Longrightarrow\;\;$  Gain of  $n / T_v$  over LDP!", ha='center', fontsize=11.5, color=INK)
+            axm = fig.add_axes([0.52, 0.04, 0.46, 0.22]); axm.axis("off")
+            axm.add_patch(mpatches.FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.06",
+                                                  fc="#E6F5F3", ec=TEAL, lw=1.6, transform=axm.transAxes))
+            axm.text(0.5, 0.82, "Mean loss towards v (Eq. 7)", ha="center", va="center", fontsize=10,
+                     fontweight="bold", color=TEAL, transform=axm.transAxes)
+            axm.text(0.5, 0.46, r"$\bar{\varepsilon}_v=\frac{\alpha\Delta^2}{2n\sigma^2}\,T_v$", ha="center",
+                     va="center", fontsize=15, color=INK, transform=axm.transAxes)
+            axm.text(0.5, 0.14, r"$n/T_v$ times smaller than LDP", ha="center", va="center", fontsize=9.5,
+                     color=GREY, transform=axm.transAxes)
 
         save_fig(fig, f"s08_theorem1_{step}")
 
@@ -260,17 +288,18 @@ def build_s08_theorem1():
 # =========================================================================
 def build_s10_spectral_gap():
     for step in (1, 2, 3):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER, gridspec_kw={"width_ratios": [1.2, 1.0]})
-        ax1.axis('off')
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        ax1 = fig.add_axes([0.02, 0.04, 0.52, 0.92]); ax1.axis('off')
+        ax2 = fig.add_axes([0.63, 0.16, 0.34, 0.72])
 
-        ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.65), 0.96, 0.30, boxstyle="round,pad=0.03", fc=WASH, ec=BLUE, lw=1.5))
-        ax1.text(0.50, 0.88, "Corollary 1 — Privacy Becomes Pure Geometry", ha='center', fontsize=10, fontweight='bold', color=BLUE_D)
+        ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.66), 0.96, 0.30, boxstyle="round,pad=0.015,rounding_size=0.03", fc=WASH, ec=BLUE, lw=1.5))
+        ax1.text(0.50, 0.88, "Corollary 1: Privacy Becomes Pure Geometry", ha='center', fontsize=10, fontweight='bold', color=BLUE_D)
         ax1.text(0.50, 0.74, r"$\varepsilon_{u\to v}^T(\alpha) \leq \frac{\alpha\Delta^2 n}{2\sigma^2} \max_{\{v,w\}} W_{v,w}^{-2} \sum_{t=1}^T \mathbb{P}(X^t = v \mid X^0 = u)^2$",
-                 ha='center', fontsize=10.5, color=INK)
+                 ha='center', fontsize=9.8, color=INK)
 
         if step >= 2:
-            ax1.text(0.02, 0.52, "Spectral Decomposition of W^t:", fontsize=10, fontweight='bold', color=VIOLET)
-            ax1.text(0.04, 0.40, r"$W^t = \frac{1}{n}\mathbf{1}\mathbf{1}^\top \;(\lambda_1=1) \;+\; \sum_{k=2}^n \lambda_k^t v_k v_k^\top \;(\mathrm{decays\ as\ }(1-\lambda_W)^t)$", fontsize=10.5, color=INK)
+            ax1.text(0.02, 0.52, r"Spectral Decomposition of $W^t$:", fontsize=10, fontweight='bold', color=VIOLET)
+            ax1.text(0.03, 0.40, r"$W^t = \frac{1}{n}\mathbf{1}\mathbf{1}^\top \;(\lambda_1=1) \;+\; \sum_{k=2}^n \lambda_k^t v_k v_k^\top \;(\mathrm{decays\ as\ }(1-\lambda_W)^t)$", fontsize=9.8, color=INK)
 
             # Right plot: Eigenvalue spectrum bar (Ring vs Expander)
             ax2.hlines(1, -1, 1, color=GREY_L, lw=2)
@@ -280,29 +309,30 @@ def build_s10_spectral_gap():
             ax2.scatter([1.0], [1], color=INK, s=110, zorder=5)
             ax2.scatter(ring_eigs, np.ones_like(ring_eigs), color=CORAL, s=65, zorder=4)
             ax2.annotate("", xy=(ring_eigs[0], 1.15), xytext=(1.0, 1.15), arrowprops=dict(arrowstyle="<->", color=CORAL, lw=2))
-            ax2.text(0.92, 1.24, r"Tiny $\lambda_W \sim 1/n^2$", fontsize=8.5, fontweight='bold', color=CORAL, ha='center')
+            ax2.annotate(r"Tiny $\lambda_W \sim 1/n^2$", xy=(0.93, 1.18), xytext=(0.18, 1.34),
+                         arrowprops=dict(arrowstyle="->", color=CORAL, lw=1.4),
+                         fontsize=8.5, fontweight='bold', color=CORAL, ha='center')
 
             # Expander eigenvalues
             exp_eigs = np.linspace(-0.45, 0.45, 6)
             ax2.scatter([1.0], [0], color=INK, s=110, zorder=5)
             ax2.scatter(exp_eigs, np.zeros_like(exp_eigs), color=TEAL, s=65, zorder=4)
             ax2.annotate("", xy=(0.45, 0.15), xytext=(1.0, 0.15), arrowprops=dict(arrowstyle="<->", color=TEAL, lw=2.2))
-            ax2.text(0.72, 0.25, r"Huge $\lambda_W = \Theta(1)$", fontsize=9, fontweight='bold', color=TEAL, ha='center')
+            ax2.text(0.68, 0.28, r"Huge $\lambda_W = \Theta(1)$", fontsize=8.8, fontweight='bold', color=TEAL, ha='center')
 
-            ax2.set_yticks([0, 1]); ax2.set_yticklabels(["Expander", "Ring"], fontsize=10, fontweight='bold')
-            ax2.set_xlim(-1.1, 1.15); ax2.set_ylim(-0.4, 1.55)
+            ax2.set_yticks([0, 1]); ax2.set_yticklabels(["Expander", "Ring"], fontsize=9.5, fontweight='bold')
+            ax2.set_xlim(-1.12, 1.14); ax2.set_ylim(-0.4, 1.58)
             ax2.set_xlabel("Eigenvalues of W", fontsize=9.5, fontweight='bold')
-            ax2.set_title("Spectral Gap: λ_W = 1 - |λ₂|", fontsize=10.5, fontweight='bold', color=INK)
+            ax2.set_title(r"Spectral Gap: $\lambda_W = 1 - |\lambda_2|$", fontsize=10.5, fontweight='bold', color=INK)
         else:
             ax2.axis('off')
             ax2.text(0.5, 0.5, "Leakage = Random Walk\nReturn Probability²", ha='center', va='center', fontsize=12, fontweight='bold', color=BLUE)
 
         if step >= 3:
-            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.05), 0.96, 0.24, boxstyle="round,pad=0.03", fc="#F3EFFA", ec=VIOLET, lw=1.5))
-            ax1.text(0.50, 0.22, r"Relaxation Time:  $t_{\mathrm{rel}} = 1 / \lambda_W$  (Time Constant $\tau$)", ha='center', fontsize=10, fontweight='bold', color=VIOLET)
-            ax1.text(0.50, 0.10, r"$(1 - \lambda_W)^t \approx e^{-t / t_{\mathrm{rel}}}$   |   Ring: $O(n^2)$   vs.   Expander: $O(1)$", ha='center', fontsize=10, color=INK)
+            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.04), 0.96, 0.25, boxstyle="round,pad=0.015,rounding_size=0.03", fc="#F3EFFA", ec=VIOLET, lw=1.5))
+            ax1.text(0.50, 0.21, r"Relaxation Time:  $t_{\mathrm{rel}} = 1 / \lambda_W$  (Time Constant $\tau$)", ha='center', fontsize=9.8, fontweight='bold', color=VIOLET)
+            ax1.text(0.50, 0.09, r"$(1 - \lambda_W)^t \approx e^{-t / t_{\mathrm{rel}}}$   |   Ring: $O(n^2)$   vs.   Expander: $O(1)$", ha='center', fontsize=9.5, color=INK)
 
-        plt.tight_layout()
         save_fig(fig, f"s10_spectral_gap_{step}")
 
 # =========================================================================
@@ -313,39 +343,41 @@ def build_s11_chebyshev():
     lam = 0.04
     err1 = np.exp(-t * lam)
     err2 = np.minimum(2 * np.exp(-t * np.sqrt(2 * lam)), 1.0)
-    lams = np.linspace(0.01, 0.58, 200)
-    val = np.clip(1.0 - (lams * (1.0 - lams / 4.0)) / ((1.0 - lams / 2.0) ** 2), 0.0, 1.0)
-    gammas = 2.0 * np.sqrt(val)
+    lams = np.linspace(0.005, 1.0, 250)
+    gammas = 2.0 * (1.0 - np.sqrt(lams * (1.0 - lams / 4.0))) / ((1.0 - lams / 2.0) ** 2)
 
     for step in (1, 2, 3):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        ax1 = fig.add_axes([0.08, 0.16, 0.39, 0.72])
+        ax2 = fig.add_axes([0.57, 0.16, 0.40, 0.72])
+
         ax1.plot(t, err1, color=CORAL, lw=2.8, label=r"Order 1 (Standard): $e^{-t\lambda_W}$")
         if step >= 2:
             ax1.plot(t, err2, color=TEAL, lw=2.8, label=r"Order 2 (Chebyshev): $2e^{-t\sqrt{2\lambda_W}}$")
         ax1.set_yscale("log"); ax1.set_ylim(1e-3, 1.5); ax1.set_xlim(0, 80)
-        ax1.set_xlabel("Iterations t", fontsize=9.5, fontweight='bold')
+        ax1.set_xlabel("Iterations $t$", fontsize=9.5, fontweight='bold')
         ax1.set_ylabel("Consensus Error (log)", fontsize=9.5, fontweight='bold')
-        ax1.set_title("Gaining a Square Root on λ_W", fontsize=10.5, fontweight='bold', color=INK)
-        ax1.legend(frameon=True, fontsize=8.5); ax1.grid(True, ls=":", alpha=0.4)
+        ax1.set_title(r"Gaining a Square Root on $\lambda_W$", fontsize=10.5, fontweight='bold', color=INK)
+        ax1.legend(frameon=True, fontsize=8.5, loc="lower left"); ax1.grid(True, ls=":", alpha=0.4)
 
         if step >= 2:
             ax2.plot(lams, gammas, color=VIOLET, lw=3.0)
             ax2.fill_between(lams, 1.0, gammas, color=VIOLET, alpha=0.10)
-            ax2.set_xlabel(r"Spectral Gap $\lambda_W$", fontsize=9.5, fontweight='bold')
+            ax2.set_xlim(0.0, 1.02); ax2.set_ylim(0.95, 2.08)
+            ax2.set_xlabel(r"Spectral Gap $\lambda_W \in (0, 1]$", fontsize=9.5, fontweight='bold')
             ax2.set_ylabel(r"Momentum $\gamma \in (1, 2)$", fontsize=9.5, fontweight='bold')
             ax2.set_title(r"Critical Damping $\gamma(\lambda_W)$ (Algo 1)", fontsize=10.5, fontweight='bold', color=VIOLET)
-            ax2.annotate("Slow graph (Ring)\nγ → 2 (High inertia)", xy=(0.03, 1.97), xytext=(0.16, 1.72),
+            ax2.annotate("Slow graph (Ring)\n$\\gamma \\to 2$ (High inertia)", xy=(0.03, 1.72), xytext=(0.30, 1.82),
                          arrowprops=dict(arrowstyle="->", color=INK, lw=1.4), fontsize=8.5, fontweight='bold')
             ax2.grid(True, ls=":", alpha=0.4)
             if step == 3:
-                ax2.text(0.24, 0.55, r"Theorem 2:" + "\n" + r"$T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$" + "\nFewer steps = Less leakage!",
-                         ha='center', va='center', fontsize=9.5, fontweight='bold', color=TEAL,
+                ax2.text(0.64, 1.48, r"Theorem 2:" + "\n" + r"$T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$" + "\nFewer steps = Less leakage!",
+                         ha='center', va='center', fontsize=9.2, fontweight='bold', color=TEAL,
                          bbox=dict(boxstyle="round,pad=0.35", fc="#E6F5F3", ec=TEAL, lw=1.5))
         else:
             ax2.axis('off')
             ax2.text(0.5, 0.5, r"Order 1: $x^{t+1} = W x^t$" + "\n(Memoryless — too slow!)", ha='center', va='center', fontsize=11, fontweight='bold', color=CORAL)
 
-        plt.tight_layout()
         save_fig(fig, f"s11_chebyshev_{step}")
 
 # =========================================================================
@@ -361,7 +393,7 @@ def build_s13_sync_vs_rand():
         nx.draw_networkx_edges(G, pos, ax=ax1, edge_color=BLUE, width=3.2)
         nx.draw_networkx_nodes(G, pos, ax=ax1, node_color=BLUE_P, edgecolors=BLUE, linewidths=2.2, node_size=750)
         nx.draw_networkx_labels(G, pos, ax=ax1, font_size=9.5, font_weight='bold', font_color=INK)
-        ax1.set_title("Algorithm 1 — Synchronous Muffliato\nALL edges fire at once (needs global clock)\nCost: d_v · T messages | Uses Chebyshev √λ_W",
+        ax1.set_title("Algorithm 1: Synchronous Muffliato\nALL edges fire at once (needs global clock)\n" + r"Cost: $d_v \cdot T$ messages  |  Chebyshev $\sqrt{\lambda_W}$",
                       fontsize=9.5, fontweight='bold', color=BLUE_D)
         ax1.set_xlim(-1.4, 1.4); ax1.set_ylim(-1.35, 1.35); ax1.axis('off')
 
@@ -371,7 +403,7 @@ def build_s13_sync_vs_rand():
         cols = [TEAL if i in (0, 1) else GREY_P for i in range(6)]
         nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=cols, edgecolors=INK, linewidths=1.8, node_size=750)
         nx.draw_networkx_labels(G, pos, ax=ax2, font_size=9.5, font_weight='bold', font_color=INK)
-        ax2.set_title("Algorithm 2 — Randomized Muffliato\n1 random edge {v_t, w_t} averages (x_v + x_w)/2\nAsynchronous, straggler-resilient!",
+        ax2.set_title("Algorithm 2: Randomized Muffliato\n" + r"1 random edge $\{v_t, w_t\}$ averages $(x_v + x_w)/2$" + "\nAsynchronous, straggler-resilient!",
                       fontsize=9.5, fontweight='bold', color=TEAL)
         ax2.set_xlim(-1.4, 1.4); ax2.set_ylim(-1.35, 1.35); ax2.axis('off')
 
@@ -383,7 +415,7 @@ def build_s13_sync_vs_rand():
             fig.text(0.50, 0.03, r"Theorem 3 & Remark 1: Removes degree $d$, degrades $\sqrt{\lambda_W} \to \lambda_W$ (recoverable via continuized Nesterov!)",
                      ha='center', fontsize=9.5, fontweight='bold', color=VIOLET)
 
-        plt.tight_layout(rect=[0, 0.20 if step >= 2 else 0.02, 1, 1])
+        plt.tight_layout(rect=[0, 0.22, 1, 1])
         save_fig(fig, f"s13_sync_vs_rand_{step}")
 
 # =========================================================================
@@ -397,8 +429,8 @@ def build_s15_table1_topos():
             cols = ["Topology", "Algo 1 (Sync + Cheb)", "Algo 2 (Randomized)", "Regime"]
             rows = [
                 ["Arbitrary Graph", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2 d}{n^2 \varepsilon \sqrt{\lambda_W}})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon \lambda_W})$", "Topology-dependent"],
-                ["Expander", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", "Central Curator! ★"],
-                ["C-Torus (dim C)", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^{2 - 1/C} \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^{2 - 2/C} \varepsilon})$", "Interpolates LDP → Central"],
+                ["Expander", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", "Matches Central DP!"],
+                ["C-Torus (dim C)", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2 C}{n^{2 - 1/C} \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^{2 - 2/C} \varepsilon})$", "Interpolates LDP → Central"],
                 ["Complete (Clique)", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", "High comm cost (d=n-1)"],
                 ["Ring (C = 1)", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n \varepsilon})$*", "LDP Floor (*C=1 fallback)"]
             ]
@@ -432,17 +464,22 @@ def build_s15_table1_topos():
 
         else:
             ax = fig.add_subplot(111)
-            topos = [("Ring (C=1)", 2, 1.0, CORAL), ("2-Torus", 4, 1.5, AMBER), ("3-Torus", 6, 1.67, VIOLET),
-                     ("Expander / Exp. Graph", 10, 1.95, TEAL), ("Complete (Clique)", 50, 2.0, GREY_L)]
-            for name, d, exp, col in topos:
-                ax.scatter([d], [exp], s=320, color=col, edgecolors=INK, lw=1.5, zorder=5)
-                ax.text(d + (0 if d < 40 else -6), exp + (0.09 if exp < 1.9 else -0.15), name, ha='center', fontweight='bold', fontsize=9.5, color=col)
-            ax.add_patch(mpatches.FancyBboxPatch((7, 1.78), 8, 0.30, boxstyle="round,pad=0.05", ec=TEAL, fc=TEAL, alpha=0.10, lw=2, ls="--"))
-            ax.text(11, 2.13, "★ SWEET SPOT: Big √λ_W / d", color=TEAL, fontweight='bold', fontsize=9.5, ha='center')
+            topos = [
+                ("Ring (C=1)", 2, 1.0, CORAL, 2.2, 0.02, "left"),
+                ("2-Torus", 4, 1.5, AMBER, 2.2, -0.02, "left"),
+                ("3-Torus", 6, 1.67, VIOLET, 2.2, -0.02, "left"),
+                ("Expander / Exp. Graph", 10, 1.95, TEAL, 2.6, -0.02, "left"),
+                ("Complete (Clique)", 50, 2.0, GREY_L, -1.8, -0.15, "right"),
+            ]
+            for name, d, exp, col, dx, dy, ha in topos:
+                ax.scatter([d], [exp], s=300, color=col, edgecolors=INK, lw=1.5, zorder=5)
+                ax.text(d + dx, exp + dy, name, ha=ha, va='center', fontweight='bold', fontsize=9.5, color=col)
+            ax.add_patch(mpatches.FancyBboxPatch((7.5, 1.80), 21.5, 0.28, boxstyle="round,pad=0.04", ec=TEAL, fc=TEAL, alpha=0.09, lw=2, ls="--"))
+            ax.text(18.2, 2.15, r"SWEET SPOT: Big $\sqrt{\lambda_W} / d$", color=TEAL, fontweight='bold', fontsize=9.5, ha='center')
             ax.axhline(2.0, color=TEAL, ls=":", alpha=0.6); ax.axhline(1.0, color=CORAL, ls=":", alpha=0.6)
-            ax.set_xlim(0, 56); ax.set_ylim(0.8, 2.25)
-            ax.set_xlabel("Node Degree d (Scalability Cost)", fontsize=10, fontweight='bold')
-            ax.set_ylabel("Amplification Exponent β (Error ~ 1/n^β)", fontsize=10, fontweight='bold')
+            ax.set_xlim(0, 56); ax.set_ylim(0.82, 2.28)
+            ax.set_xlabel("Node Degree $d$ (Scalability Cost)", fontsize=10, fontweight='bold')
+            ax.set_ylabel(r"Amplification Exponent $\beta$ (Error $\sim 1/n^\beta$)", fontsize=10, fontweight='bold')
             ax.set_title("Privacy, Utility & Scalability Are Compatible!", fontsize=11.5, fontweight='bold', color=INK)
             ax.grid(True, ls=":", alpha=0.4)
 
@@ -480,7 +517,7 @@ def build_s17_dsgd():
 
         if step >= 3:
             ax.add_patch(mpatches.FancyBboxPatch((0.2, 0.15), 9.6, 1.30, boxstyle="round,pad=0.1", fc="#F3EFFA", ec=VIOLET, lw=1.8))
-            ax.text(5.0, 1.15, "Theorem 5 & 6 — Utility under Mean Privacy Loss ε_v ≤ ε", ha='center', fontsize=10, fontweight='bold', color=VIOLET)
+            ax.text(5.0, 1.15, r"Theorem 5 & 6: Utility under Mean Privacy Loss $\bar{\varepsilon}_v \leq \varepsilon$", ha='center', fontsize=10, fontweight='bold', color=VIOLET)
             ax.text(5.0, 0.58, r"$\mathbb{E}[\phi(\tilde{\theta}_{\mathrm{out}}) - \phi(\theta^\star)] \;\leq\; \tilde{\mathcal{O}}\left(\frac{\alpha D \Delta_\phi^2}{\mu n^2 \varepsilon}\cdot\frac{d}{\sqrt{\lambda_W}} \;[\mathrm{Privacy:\ }1/n^2] \;+\; \frac{\bar{\rho}^2}{n L} \;[\mathrm{SGD\ Noise}]\right)$",
                     ha='center', fontsize=11.5, color=INK)
 
@@ -492,7 +529,12 @@ def build_s17_dsgd():
 # =========================================================================
 def build_s18_paper_exps():
     for step in (1, 2, 3):
-        fig, axes = plt.subplots(1, 3, figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        axes = [
+            fig.add_axes([0.07, 0.16, 0.25, 0.68]),
+            fig.add_axes([0.40, 0.16, 0.24, 0.68]),
+            fig.add_axes([0.72, 0.16, 0.25, 0.68]),
+        ]
         # Panel 1: Fig 1a Synthetic n=2048
         d_exp = np.arange(1, 11)
         d_grid = np.arange(1, 25)
@@ -500,22 +542,21 @@ def build_s18_paper_exps():
         axes[0].plot(d_exp, 10 ** (-0.42 * (d_exp - 1)), color=BLUE, lw=2.5, label="Exponential")
         axes[0].plot(d_exp[:8], 10 ** (-0.38 * (d_exp[:8] - 1)), color=TEAL, lw=2.2, label="Erdős-Rényi")
         axes[0].plot(d_grid, 10 ** (-0.16 * (d_grid - 1)), color=AMBER, lw=2.2, label="2D Grid")
-        axes[0].set_yscale("log"); axes[0].set_ylim(1e-5, 2); axes[0].set_xlim(1, 25)
+        axes[0].set_yscale("log"); axes[0].set_ylim(1e-5, 2.5); axes[0].set_xlim(1, 25)
         axes[0].set_xlabel("Shortest Path Length", fontsize=8.5, fontweight='bold')
         axes[0].set_ylabel("Privacy Loss", fontsize=8.5, fontweight='bold')
-        axes[0].set_title("Fig 1(a): Synthetic (n=2048)\nUp to 10⁵× amplification!", fontsize=9.5, fontweight='bold', color=BLUE_D)
-        axes[0].legend(frameon=False, fontsize=7.5); axes[0].grid(True, ls=":", alpha=0.4)
+        axes[0].set_title("Fig 1(a): Synthetic (n=2048)\nUp to 10⁵× amplification!", fontsize=9.2, fontweight='bold', color=BLUE_D)
+        axes[0].legend(frameon=False, fontsize=7.5, loc="lower left"); axes[0].grid(True, ls=":", alpha=0.4)
 
         # Panel 2: Fig 1b Facebook Ego
         if step >= 2:
-            # Conceptual community bar / CDF matching Fig 1b
             cats = ["Same Cluster\n(Direct Friends)", "Adjacent\nCommunity", "Distant\nCommunities"]
             vals = [0.85, 0.14, 0.02]
             axes[1].bar(cats, vals, color=[CORAL, AMBER, TEAL], width=0.55, edgecolor=INK)
             axes[1].set_ylim(0, 1.05)
             axes[1].set_ylabel("Relative Privacy Loss", fontsize=8.5, fontweight='bold')
-            axes[1].set_title("Fig 1(b): Facebook Ego Graph\nLeakage stays inside cluster!", fontsize=9.5, fontweight='bold', color=TEAL)
-            axes[1].tick_params(axis='x', labelsize=7.5)
+            axes[1].set_title("Fig 1(b): Facebook Ego Graph\nLeakage stays inside cluster!", fontsize=9.2, fontweight='bold', color=TEAL)
+            axes[1].tick_params(axis='x', labelsize=7.2)
             axes[1].grid(axis='y', ls=":", alpha=0.4)
         else:
             axes[1].axis('off'); axes[1].text(0.5, 0.5, "Next: Real-World\nSocial Graphs", ha='center', va='center', fontsize=10, color=GREY_L, fontweight='bold')
@@ -532,12 +573,11 @@ def build_s18_paper_exps():
             axes[2].set_ylim(0.45, 0.95)
             axes[2].set_xlabel("Iterations", fontsize=8.5, fontweight='bold')
             axes[2].set_ylabel("Test Accuracy", fontsize=8.5, fontweight='bold')
-            axes[2].set_title("Fig 1(c): UCI Housing (n=4000)\nMatches Central DP!", fontsize=9.5, fontweight='bold', color=VIOLET)
-            axes[2].legend(frameon=False, fontsize=7.5); axes[2].grid(True, ls=":", alpha=0.4)
+            axes[2].set_title("Fig 1(c): UCI Housing (n=4000)\nMatches Central DP!", fontsize=9.2, fontweight='bold', color=VIOLET)
+            axes[2].legend(frameon=False, fontsize=7.5, loc="center right"); axes[2].grid(True, ls=":", alpha=0.4)
         else:
             axes[2].axis('off'); axes[2].text(0.5, 0.5, "Next: Real Data\nLogistic Regression", ha='center', va='center', fontsize=10, color=GREY_L, fontweight='bold')
 
-        plt.tight_layout()
         save_fig(fig, f"s18_paper_exps_{step}")
 
 # =========================================================================
@@ -551,7 +591,10 @@ def build_s19_our_exp():
         '2D Torus (6×6)': (nx.grid_2d_graph(6, 6, periodic=True), AMBER),
         'Expander (4-reg)': (nx.random_regular_graph(4, n, seed=42), TEAL)
     }
+    J = np.ones((n, n)) / n
     data = {}
+    cum_to_stop = {}
+    t_stops = {}
     for name, (G, col) in graphs.items():
         A = nx.to_numpy_array(G)
         d_max = np.max(np.sum(A, axis=1))
@@ -561,22 +604,42 @@ def build_s19_our_exp():
         non_n = [v for v in range(n) if v != 0 and A[0, v] == 0]
         neigh = [v for v in range(n) if A[0, v] > 0]
         ld, ln = [], []
-        for t in range(1, T_max):
+        cum_d, t_stop = 0.0, None
+        for t in range(1, 260):
             Wt = Wt @ W
             sl = np.zeros(n)
             for v in range(n):
                 for w in np.where(A[v, :] > 0)[0]:
                     sl[v] += (Wt[0, w] ** 2) / np.sum(Wt[:, w] ** 2)
-            ld.append(np.mean(sl[non_n])); ln.append(np.mean(sl[neigh]))
+            md = float(np.mean(sl[non_n]))
+            mn = float(np.mean(sl[neigh]))
+            if t < T_max:
+                ld.append(md); ln.append(mn)
+            if t_stop is None:
+                cum_d += md
+                if np.linalg.norm(Wt - J, 'fro') / np.linalg.norm(np.eye(n) - J, 'fro') < 0.05:
+                    t_stop = t
         data[name] = (col, ld, ln)
+        cum_to_stop[name] = cum_d
+        t_stops[name] = t_stop or 260
 
     for step in (1, 2, 3):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        for name, (col, ld, _) in data.items():
-            ax1.plot(range(1, T_max), ld, color=col, lw=2.5, label=name)
-        ax1.set_title("1. Simulated Theorem 1 Leakage (Distant Nodes)", fontsize=10, fontweight='bold', color=INK)
-        ax1.set_xlabel("Iterations t", fontsize=9.5); ax1.set_ylabel("Per-Step Normalized Leakage", fontsize=9.5)
-        ax1.legend(frameon=False, fontsize=8.5); ax1.grid(True, ls=":", alpha=0.4)
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+        ax1 = fig.add_axes([0.08, 0.16, 0.39, 0.70])
+        ax2 = fig.add_axes([0.57, 0.16, 0.39, 0.70])
+
+        names = list(graphs.keys())
+        vals = [cum_to_stop[nm] for nm in names]
+        cols = [graphs[nm][1] for nm in names]
+        bars = ax1.bar(names, vals, color=cols, edgecolor=INK, lw=1.2, width=0.55)
+        for b, nm, v in zip(bars, names, vals):
+            ax1.text(b.get_x() + b.get_width()/2, v + max(vals)*0.03,
+                     f"{v:.2f}\n($T_{{stop}}={t_stops[nm]}$)", ha='center', va='bottom', fontsize=8.5, fontweight='bold', color=INK)
+        ax1.set_ylim(0, max(vals) * 1.24)
+        ax1.set_title("1. Total Leakage to Reach Consensus (n=36)", fontsize=10, fontweight='bold', color=INK)
+        ax1.set_ylabel("Cumulative Distant Leakage (Thm 1)", fontsize=9.2, fontweight='bold')
+        ax1.tick_params(axis='x', labelsize=8.5)
+        ax1.grid(axis='y', ls=":", alpha=0.4)
 
         if step >= 2:
             _, ld_e, ln_e = data['Expander (4-reg)']
@@ -585,15 +648,15 @@ def build_s19_our_exp():
             if step == 3:
                 q = 4.0 / n
                 dyn = [q * ln_e[i] + (1 - q) * ld_e[i] for i in range(len(ld_e))]
-                ax2.plot(range(1, T_max), dyn, color=BLUE, lw=2.8, ls="--", label="Dynamic Erdős–Rényi (Mean)")
+                ax2.plot(range(1, T_max), dyn, color=BLUE, lw=2.8, ls="--", label="Dynamic Erdős-Rényi (Mean)")
             ax2.set_title("2. Exposing & Fixing the Static Neighbor Gap", fontsize=10, fontweight='bold', color=INK)
-            ax2.set_xlabel("Iterations t", fontsize=9.5)
-            ax2.legend(frameon=False, fontsize=8.5); ax2.grid(True, ls=":", alpha=0.4)
+            ax2.set_xlabel("Iterations $t$", fontsize=9.5, fontweight='bold')
+            ax2.set_ylabel("Per-Step Normalized Leakage", fontsize=9.2, fontweight='bold')
+            ax2.legend(frameon=False, fontsize=8.2, loc="upper right"); ax2.grid(True, ls=":", alpha=0.4)
         else:
             ax2.axis('off')
             ax2.text(0.5, 0.5, "Next: What happens to\na DIRECT neighbor?", ha='center', va='center', fontsize=11, fontweight='bold', color=CORAL)
 
-        plt.tight_layout()
         save_fig(fig, f"s19_our_exp_{step}")
 
 # =========================================================================
@@ -622,7 +685,7 @@ def build_annexes():
         ("2. Second-Order Recursion & Characteristic Equation:", VIOLET, 11, True, 0.62),
         (r"$P_{t+1}(\lambda) = \gamma \lambda P_t(\lambda) + (1 - \gamma) P_{t-1}(\lambda) \;\Longrightarrow\; r^2 - (\gamma\lambda)r - (1-\gamma) = 0$", INK, 11, False, 0.49),
         ("3. Critical Damping Condition (Zero Discriminant at Spectrum Edge λ_max = 1 - λ_W):", TEAL, 11, True, 0.34),
-        (r"$\Delta(\lambda_{\max}) = \gamma^2(1-\lambda_W)^2 + 4(1-\gamma) = 0 \;\Longrightarrow\; \gamma = 2\sqrt{1 - \frac{\lambda_W(1-\lambda_W/4)}{(1-\lambda_W/2)^2}} \in (1, 2)$", BLUE_D, 11.5, True, 0.18),
+        (r"$\Delta(\lambda_{\max}) = \gamma^2(1-\lambda_W)^2 + 4(1-\gamma) = 0 \;\Longrightarrow\; \gamma = 2\frac{1 - \sqrt{\lambda_W(1-\lambda_W/4)}}{(1-\lambda_W/2)^2} \in (1, 2)$", BLUE_D, 11.5, True, 0.18),
         (r"Resulting contraction rate: $|r| = \sqrt{\gamma - 1} \approx e^{-\sqrt{2\lambda_W}}$  (square-root speedup over $e^{-\lambda_W}$!)", INK, 10, False, 0.05),
     ]
     for txt, col, sz, bld, y in lines:

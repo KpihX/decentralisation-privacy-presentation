@@ -54,7 +54,7 @@ mpl.rcParams.update({
     "axes.facecolor": PAPER,
     "savefig.facecolor": PAPER,
     "savefig.dpi": 200,
-    "savefig.bbox": "tight",
+    "savefig.bbox": "standard",
     "savefig.pad_inches": 0.06,
     "font.family": REGULAR,
     "font.size": 11,

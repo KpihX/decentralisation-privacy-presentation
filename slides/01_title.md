@@ -8,7 +8,7 @@ kind: title
 
 ## Credits {grey}
 
-**Nicolas Mourier · Anh-Mai · Samuel · Ivann KAMDEM (KπX)**
+**Nicolas Mourier · Anh-Mai · Samuel · Ivann KAMDEM**
 APM_51178 · Collaborative Learning · École Polytechnique · December 2026
 
 ## Notes

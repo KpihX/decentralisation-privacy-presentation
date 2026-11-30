@@ -1,13 +1,13 @@
 ---
 kind: build
 steps: s08_theorem1_1, s08_theorem1_2, s08_theorem1_3
-caption: Theorem 1 (Eq. 6) and Mean Privacy Loss (Eq. 7): why the double sum over matrix products yields a scalar SNR.
+caption: Theorem 1 (Eq. 6) and Mean Privacy Loss (Eq. 7): signal from u at relay w vs. total noise variance piled up at w.
 ---
 
-# Theorem 1: Anatomy of a Scalar Signal-to-Noise Ratio
+# Theorem 1: Signal-to-Noise Ratio Across the Graph
 
-> Every term in the double sum is a scalar ratio: signal from u at relay w divided by total noise at w.
+> Every message received from relay w carries u's signal drowned in the total noise variance accumulated at w.
 
 ## Notes
 
-Click 1: Here is Theorem 1 (Equation 6) for arbitrary time-varying gossip matrices W_{0:t}. Click 2: A key notation subtlety: why is f(u,v) a scalar and not a matrix? Because the numerator extracts the single scalar entry (row u, col w) squared, while the denominator takes the squared Euclidean norm of column w (total accumulated noise variance at w). Click 3: Averaging over all u != v yields Equation 7: mean privacy loss eps_bar_v = alpha*Delta^2*T_v / (2*n*sigma^2): a factor n/T_v improvement over LDP as long as v communicates o(n) times!
+Click 1: Here is Theorem 1 (Equation 6) for arbitrary time-varying gossip matrices W_{0:t}. Click 2: Look inside one term of the sum for a fixed relay w and round t: column w of W_{0:t} tells us how much of every node's initial value has reached w. The blue bar is u's signal, while the amber bars are the noise variances of all nodes piled up at w. The ratio is simply signal over total noise. Click 3: Averaging over all u != v yields Equation 7: mean privacy loss eps_bar_v = alpha*Delta^2*T_v / (2*n*sigma^2): a factor n/T_v improvement over LDP as long as v communicates o(n) times!

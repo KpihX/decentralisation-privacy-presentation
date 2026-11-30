@@ -234,12 +234,12 @@ def kind_title(deck, slide):
 def kind_section(deck, slide):
     page = deck.slides.add_slide(deck.slide_layouts[6])
     set_bg(page)
-    textbox(page, Inches(0.6), Inches(1.70), Inches(1.5), Inches(1.0),
+    textbox(page, Inches(0.6), Inches(1.65), Inches(1.3), Inches(1.0),
             slide.meta.get("number", ""), size=54, colour=PALETTE["blue_l"], font=HEAD, bold=True)
-    textbox(page, Inches(1.95), Inches(1.90), Inches(7.5), Inches(1.0), slide.head,
-            size=30, colour=INK, font=HEAD, bold=True)
-    rule(page, Inches(1.95), Inches(2.85), Inches(1.8), BLUE, Inches(0.05))
-    textbox(page, Inches(1.95), Inches(3.05), Inches(7.4), Inches(1.5), slide.sub,
+    textbox(page, Inches(1.95), Inches(1.75), Inches(7.5), Inches(1.2), slide.head,
+            size=28, colour=INK, font=HEAD, bold=True, spacing=1.12)
+    rule(page, Inches(1.95), Inches(3.02), Inches(1.8), BLUE, Inches(0.05))
+    textbox(page, Inches(1.95), Inches(3.22), Inches(7.4), Inches(1.5), slide.sub,
             size=14, colour=GREY, spacing=1.4)
     return page, 0
 
@@ -380,11 +380,17 @@ def kind_movie(deck, slide):
 
 
 def kind_todo(deck, slide):
-    """Clean editorial TODO placeholder slide for teammates' sections."""
+    """Minimalist editorial TODO placeholder slide (title + owner only)."""
     page = deck.slides.add_slide(deck.slide_layouts[6])
     set_bg(page)
-    # Amber TODO badge top-left
-    badge = page.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.42), Inches(0.24), Inches(1.15), Inches(0.32))
+    # Left amber accent bar
+    bar = page.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.42), Inches(1.55), Inches(0.10), Inches(2.45))
+    bar.fill.solid()
+    bar.fill.fore_color.rgb = PALETTE["amber"]
+    bar.line.fill.background()
+
+    # Compact amber TODO pill
+    badge = page.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.75), Inches(1.58), Inches(1.05), Inches(0.34))
     badge.fill.solid()
     badge.fill.fore_color.rgb = PALETTE["amber"]
     badge.line.fill.background()
@@ -393,33 +399,26 @@ def kind_todo(deck, slide):
     p0.alignment = PP_ALIGN.CENTER
     r0 = p0.add_run()
     r0.text = "TODO"
-    r0.font.size = Pt(10.5)
+    r0.font.size = Pt(11)
     r0.font.name = HEAD
     r0.font.bold = True
     r0.font.color.rgb = PAPER
 
-    owner = slide.meta.get("owner", "")
     part = slide.meta.get("part", "")
-    textbox(page, Inches(1.70), Inches(0.25), Inches(7.85), Inches(0.32),
-            f"{part}   ·   Owner: {owner}", size=11, colour=BLUE_D, font=HEAD, bold=True)
+    if part:
+        textbox(page, Inches(1.94), Inches(1.60), Inches(7.5), Inches(0.32),
+                part.upper(), size=11, colour=BLUE_D, font=HEAD, bold=True)
 
-    textbox(page, Inches(0.42), Inches(0.68), Inches(9.16), Inches(0.48), slide.head,
-            size=20, colour=INK, font=HEAD, bold=True)
+    textbox(page, Inches(0.75), Inches(2.08), Inches(8.8), Inches(0.70), slide.head,
+            size=26, colour=INK, font=HEAD, bold=True)
     if slide.sub:
-        textbox(page, Inches(0.42), Inches(1.14), Inches(9.16), Inches(0.32), slide.sub,
-                size=11.5, colour=GREY)
-    rule(page, Inches(0.42), Inches(1.50), Inches(9.16), PALETTE["amber"], Inches(0.025))
+        textbox(page, Inches(0.75), Inches(2.82), Inches(8.8), Inches(0.42), slide.sub,
+                size=14, colour=GREY)
 
-    # Card box for checklist
-    card = page.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.42), Inches(1.72), Inches(9.16), Inches(3.25))
-    card.fill.solid()
-    card.fill.fore_color.rgb = RGBColor(0xF8, 0xFA, 0xFC)
-    card.line.color.rgb = PALETTE["blue_p"]
-    card.line.width = Pt(1.25)
-
-    body = slide.columns[0].body if slide.columns else ""
-    textbox(page, Inches(0.68), Inches(1.92), Inches(8.64), Inches(2.85), body,
-            size=12.5, colour=INK, spacing=1.55)
+    owner = slide.meta.get("owner", "")
+    if owner:
+        textbox(page, Inches(0.75), Inches(3.52), Inches(8.8), Inches(0.40),
+                owner, size=14.5, colour=BLUE, font=HEAD, bold=True)
     return page, 0
 
 KINDS = {

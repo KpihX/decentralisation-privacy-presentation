@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Never commit local agent instructions, internal planning notes, or third-party reference clones/PDFs
+AGENTS.md
+FINAL.md
+refs/
+
+# Keep only final compiled PPTX/PDF deliverables in build/
+build/*
+!build/*.pptx
+!build/*.pdf

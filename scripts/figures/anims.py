@@ -39,60 +39,138 @@ def anim_torus_3d() -> None:
     print("Rendering anim_torus_3d...")
     frames = []
     n_frames = 96  # 4 seconds seamless 360-deg loop
-    u = np.linspace(0, 2 * np.pi, 36)
-    v = np.linspace(0, 2 * np.pi, 24)
+    u = np.linspace(0, 2 * np.pi, 32)
+    v = np.linspace(0, 2 * np.pi, 20)
     U, V = np.meshgrid(u, v)
 
-    R_maj, r_min = 2.0, 0.72
+    R_maj, r_min = 1.95, 0.72
     X2 = (R_maj + r_min * np.cos(V)) * np.cos(U)
     Y2 = (R_maj + r_min * np.cos(V)) * np.sin(U)
     Z2 = r_min * np.sin(V)
 
-    # Ring nodes (C=1)
+    # 1. Ring nodes (C=1)
     th1 = np.linspace(0, 2 * np.pi, 12, endpoint=False)
     rx1, ry1, rz1 = 2.0 * np.cos(th1), 2.0 * np.sin(th1), np.zeros_like(th1)
     rc_th = np.linspace(0, 2 * np.pi, 100)
 
+    # 3. Complete Clique (10 nodes on 3D Fibonacci sphere)
+    n_clq = 10
+    golden = np.pi * (3.0 - np.sqrt(5.0))
+    clq_pts = []
+    for i in range(n_clq):
+        y_p = 1.0 - (i / float(n_clq - 1)) * 2.0
+        rad = np.sqrt(max(0.0, 1.0 - y_p * y_p))
+        theta = golden * i
+        clq_pts.append((1.95 * np.cos(theta) * rad, 1.95 * np.sin(theta) * rad, 1.85 * y_p))
+    clq_pts = np.array(clq_pts)
+
+    # 4a. 3D Hypercube Q3 (Cube vertices & edges)
+    cube_verts = np.array([[x, y, z] for x in (-1.35, 1.35) for y in (-1.35, 1.35) for z in (-1.35, 1.35)])
+    cube_edges = [(i, j) for i in range(8) for j in range(i + 1, 8)
+                  if np.sum(np.abs(cube_verts[i] - cube_verts[j]) > 0.1) == 1]
+
+    # 4b. Exponential Graph (n=16, edges i +/- 2^k)
+    n_exp = 16
+    exp_th = np.linspace(0, 2 * np.pi, n_exp, endpoint=False)
+    exp_edges = set()
+    for i in range(n_exp):
+        for k_pow in (1, 2, 4, 8):
+            j = (i + k_pow) % n_exp
+            exp_edges.add((min(i, j), max(i, j)))
+    exp_edges = sorted(exp_edges)
+
+    import matplotlib.patches as mpatches
+
     fig = plt.figure(figsize=(W_IN, H_IN), dpi=DPI, facecolor=PAPER)
-    ax1 = fig.add_subplot(1, 3, 1, projection='3d', facecolor=PAPER)
-    ax2 = fig.add_subplot(1, 3, 2, projection='3d', facecolor=PAPER)
-    ax3 = fig.add_subplot(1, 3, 3, projection='3d', facecolor=PAPER)
+    # Background canvas for the bottom Expanders highlight box
+    ax_bg = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor="none")
+    ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
+
+    # Top row: 3D Ring, 3D 2-Torus, 3D Complete Clique (generous headroom, no suptitle overlap)
+    ax1 = fig.add_axes([0.02, 0.52, 0.30, 0.38], projection='3d', facecolor=PAPER)
+    ax2 = fig.add_axes([0.35, 0.52, 0.30, 0.38], projection='3d', facecolor=PAPER)
+    ax3 = fig.add_axes([0.68, 0.52, 0.30, 0.38], projection='3d', facecolor=PAPER)
+
+    # Bottom row inside Expander box: 3D Hypercube Q3 (left) & Rotating Exponential Graph (right)
+    ax4 = fig.add_axes([0.08, 0.10, 0.38, 0.30], projection='3d', facecolor="#E6F5F3")
+    ax5 = fig.add_axes([0.54, 0.10, 0.38, 0.30], facecolor="#E6F5F3")
 
     for k in range(n_frames):
         azim = (k / n_frames) * 360.0
-        elev = 28 + 10 * np.sin(2 * np.pi * k / n_frames)
+        elev = 26 + 9 * np.sin(2 * np.pi * k / n_frames)
+        rot = (k / n_frames) * 2 * np.pi
 
-        for ax in (ax1, ax2, ax3):
+        ax_bg.cla()
+        ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
+        ax_bg.add_patch(mpatches.FancyBboxPatch((0.03, 0.025), 0.94, 0.46,
+                                                boxstyle="round,pad=0.01,rounding_size=0.025",
+                                                fc="#E6F5F3", ec=TEAL, lw=2.2))
+        ax_bg.text(0.50, 0.452,
+                   r"4. Expanders (SWEET SPOT):  $d = \mathcal{O}(\log n),\; \lambda_W = \Theta(1)\;\Rightarrow\;\mathrm{Central\ DP}\ (1/n^2)$",
+                   ha="center", va="center", fontsize=11.0, fontweight="bold", color=TEAL)
+        ax_bg.text(0.27, 0.062, r"3D Hypercube ($Q_3$, Cube) · $d = \log_2 n$",
+                   ha="center", va="center", fontsize=9.8, fontweight="bold", color=BLUE_D)
+        ax_bg.text(0.73, 0.062, r"Exponential Graph ($i \pm 2^k$) · $d = \mathcal{O}(\log n)$",
+                   ha="center", va="center", fontsize=9.8, fontweight="bold", color=BLUE_D)
+
+        for ax in (ax1, ax2, ax3, ax4):
             ax.cla()
-            ax.set_xlim(-2.8, 2.8)
-            ax.set_ylim(-2.8, 2.8)
-            ax.set_zlim(-2.2, 2.2)
+            ax.set_xlim(-2.5, 2.5); ax.set_ylim(-2.5, 2.5); ax.set_zlim(-2.1, 2.1)
             ax.axis('off')
             ax.view_init(elev=elev, azim=azim)
 
-        # Panel 1: C = 1 (Ring)
-        ax1.plot(2.0 * np.cos(rc_th), 2.0 * np.sin(rc_th), np.zeros_like(rc_th), color=CORAL, lw=3.0)
-        ax1.scatter(rx1, ry1, rz1, color=BLUE, s=65, edgecolors=INK, lw=1.0, depthshade=False)
-        ax1.set_title("C = 1 : Ring (1-Torus)\nd = 2  |  Error ~ 1 / n", fontsize=11, fontweight='bold', color=CORAL, pad=4)
+        # Panel 1: Ring (C=1)
+        ax1.plot(2.0 * np.cos(rc_th), 2.0 * np.sin(rc_th), np.zeros_like(rc_th), color=CORAL, lw=2.8)
+        ax1.scatter(rx1, ry1, rz1, color=CORAL, s=55, edgecolors=INK, lw=0.9, depthshade=False)
+        ax1.set_title(r"1. Ring ($C=1$)" + "\n" + r"$d=2 \;\;|\;\; \mathrm{Error} \sim 1/n$",
+                      fontsize=10.5, fontweight='bold', color=CORAL, pad=4)
 
-        # Panel 2: C = 2 (Donut)
-        ax2.plot_surface(X2, Y2, Z2, color=BLUE_L, alpha=0.22, edgecolor=BLUE, lw=0.4)
-        # Highlight 2 orthogonal loops
-        ax2.plot((R_maj + r_min * np.cos(0)) * np.cos(u), (R_maj + r_min * np.cos(0)) * np.sin(u), np.zeros_like(u), color=TEAL, lw=2.5)
-        ax2.plot((R_maj + r_min * np.cos(v)) * np.cos(0), np.zeros_like(v), r_min * np.sin(v), color=CORAL, lw=2.5)
-        ax2.set_title(r"$C = 2$ : 2-Torus (Donut)" + "\n" + r"$d = 4 \;\;|\;\; \mathrm{Error} \sim 1/n^{1.5}$", fontsize=11, fontweight='bold', color=BLUE, pad=4)
+        # Panel 2: 2-Torus (Donut, C=2)
+        ax2.plot_surface(X2, Y2, Z2, color=BLUE_L, alpha=0.24, edgecolor=BLUE, lw=0.35)
+        ax2.plot((R_maj + r_min * np.cos(0)) * np.cos(u), (R_maj + r_min * np.cos(0)) * np.sin(u),
+                 np.zeros_like(u), color=TEAL, lw=2.4)
+        ax2.plot((R_maj + r_min * np.cos(v)) * np.cos(0), np.zeros_like(v), r_min * np.sin(v),
+                 color=CORAL, lw=2.4)
+        ax2.set_title(r"2. 2-Torus (Donut, $C=2$)" + "\n" + r"$d=4 \;\;|\;\; \mathrm{Error} \sim 1/n^{1.5}$",
+                      fontsize=10.5, fontweight='bold', color=BLUE, pad=4)
 
-        # Panel 3: C = 3 (Nested 3-Torus)
-        for r_sub, col, alp in [(0.38, TEAL, 0.45), (0.72, VIOLET, 0.25), (1.05, AMBER, 0.14)]:
-            Xs = (R_maj + r_sub * np.cos(V)) * np.cos(U)
-            Ys = (R_maj + r_sub * np.cos(V)) * np.sin(U)
-            Zs = r_sub * np.sin(V)
-            ax3.plot_wireframe(Xs, Ys, Zs, color=col, alpha=alp, rstride=4, cstride=4, lw=0.8)
-        ax3.set_title(r"$C = 3$ : 3-Torus (Nested)" + "\n" + r"$d = 6 \;\;|\;\; \mathrm{Error} \sim 1/n^{1.67}$", fontsize=11, fontweight='bold', color=VIOLET, pad=4)
+        # Panel 3: Complete Clique
+        for i in range(n_clq):
+            for j in range(i + 1, n_clq):
+                ax3.plot([clq_pts[i, 0], clq_pts[j, 0]],
+                         [clq_pts[i, 1], clq_pts[j, 1]],
+                         [clq_pts[i, 2], clq_pts[j, 2]],
+                         color=GREY_L, lw=0.75, alpha=0.55)
+        ax3.scatter(clq_pts[:, 0], clq_pts[:, 1], clq_pts[:, 2],
+                    color=GREY, s=55, edgecolors=INK, lw=0.9, depthshade=False)
+        ax3.set_title(r"3. Complete (Clique)" + "\n" + r"$d=n-1 \;\;|\;\; \lambda_W=1$ (no scale)",
+                      fontsize=10.5, fontweight='bold', color=GREY, pad=4)
 
-        fig.suptitle(r"Manifold Geometry of the $C$-Torus:  $\mathrm{Error} = \tilde{\mathcal{O}}\!\left(\alpha \Delta^2 / (n^{2 - 1/C}\,\varepsilon)\right)$",
-                     fontsize=13, fontweight='bold', color=INK, y=0.96)
-        plt.tight_layout(rect=[0, 0.02, 1, 0.90])
+        # Panel 4a: 3D Hypercube Q3 (Cube)
+        ax4.set_facecolor("#E6F5F3")
+        ax4.view_init(elev=24 + 8 * np.sin(rot), azim=azim * 1.0 + 35)
+        for i, j in cube_edges:
+            ax4.plot([cube_verts[i, 0], cube_verts[j, 0]],
+                     [cube_verts[i, 1], cube_verts[j, 1]],
+                     [cube_verts[i, 2], cube_verts[j, 2]],
+                     color=TEAL, lw=2.8, alpha=0.92)
+        ax4.scatter(cube_verts[:, 0], cube_verts[:, 1], cube_verts[:, 2],
+                    color=BLUE, s=80, edgecolors=INK, lw=1.1, depthshade=False)
+
+        # Panel 4b: Rotating Exponential Graph (i +/- 2^k)
+        ax5.cla()
+        ax5.set_facecolor("#E6F5F3")
+        ex_x = np.cos(exp_th + rot)
+        ex_y = np.sin(exp_th + rot)
+        for i, j in exp_edges:
+            diff = min((j - i) % n_exp, (i - j) % n_exp)
+            col_e = TEAL if diff == 1 else (BLUE if diff == 2 else (VIOLET if diff == 4 else CORAL))
+            alp_e = 0.85 if diff == 1 else 0.55
+            ax5.plot([ex_x[i], ex_x[j]], [ex_y[i], ex_y[j]], color=col_e, lw=1.25, alpha=alp_e)
+        ax5.scatter(ex_x, ex_y, s=55, color=TEAL, edgecolors=INK, lw=0.9, zorder=5)
+        ax5.set_xlim(-1.25, 1.25); ax5.set_ylim(-1.25, 1.25)
+        ax5.set_aspect("equal"); ax5.axis("off")
+
         frames.append(render_frame(fig))
 
     plt.close(fig)

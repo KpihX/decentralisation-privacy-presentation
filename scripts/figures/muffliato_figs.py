@@ -200,10 +200,10 @@ def build_s07_video_cards():
         ax.set_xlim(0, 10)
         ax.set_ylim(0, 10)
         draw_card(ax, 6.85, 2.80, WASH, BLUE, lw=1.5)
-        ax.text(5.0, 9.15, r"1. Geometry: $C$-Torus Family", ha="center", va="center",
+        ax.text(5.0, 9.15, "1. Four Topology Families", ha="center", va="center",
                 fontsize=9.2, fontweight="bold", color=BLUE_D)
-        ax.text(5.0, 8.20, r"$C=1$ (Ring): $d=2 \;\Rightarrow\; 1/n$ (LDP)" + "\n" + r"$C=2$ (Donut): $d=4 \;\Rightarrow\; 1/n^{1.5}$" + "\n" + r"$C$-dim: $\tilde{\mathcal{O}}(1/n^{2 - 1/C})$",
-                ha="center", va="center", fontsize=8.3, color=INK, linespacing=1.42)
+        ax.text(5.0, 8.18, r"Ring ($C=1$): $d=2 \;\Rightarrow\; 1/n$ (LDP)" + "\n" + r"2-Torus ($C=2$): $d=4 \;\Rightarrow\; 1/n^{1.5}$" + "\n" + r"Clique: $d=n-1$ (unscalable)",
+                ha="center", va="center", fontsize=8.2, color=INK, linespacing=1.42)
         if step >= 2:
             draw_card(ax, 3.10, 3.30, "#FFFFFF", GREY_L, lw=1.4)
             ax.text(5.0, 5.95, "2. Table 1 · Error Scaling", ha="center", va="center",

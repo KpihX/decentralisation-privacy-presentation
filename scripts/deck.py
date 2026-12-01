@@ -475,7 +475,7 @@ def kind_section(deck, slide):
             [arr.shape_id, lbl_top.shape_id, lbl_bot.shape_id, vid_r.shape_id],
         ])
         textbox(page, Inches(7.35), Inches(5.16), Inches(2.25), Inches(0.32),
-                "2 live loops · 2 clicks", size=8.5, colour=PALETTE["teal"], align=PP_ALIGN.RIGHT)
+                "2 animations · 2 clicks", size=8.5, colour=PALETTE["teal"], align=PP_ALIGN.RIGHT)
         return page, 2
 
     if slide.movie:

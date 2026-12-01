@@ -6,7 +6,6 @@ number: III
 # Muffliato: Peer-to-Peer Privacy Amplification
 
 > Cyffers, Even, Bellet & Massoulié · NeurIPS 2022
-> Named after the Harry Potter spell that fills nearby ears with an unidentifiable buzzing.
 
 ## Notes
 

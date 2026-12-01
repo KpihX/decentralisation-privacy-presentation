@@ -11,4 +11,4 @@ caption: Perpetual animation: watch the ink-drop signal and matrix W^t flatten e
 
 ## Notes
 
-Watch this live comparison between a 10-node Ring (top) and a 4-regular Expander (bottom). On the Ring, the signal stays trapped near node 0 and the matrix W^t remains concentrated on the diagonal for many iterations. On the Expander, both the node values and the entire matrix W^t rapidly flatten to 1/n = 0.10. That visual difference is the entire geometric secret of privacy amplification.
+Watch this live comparison between a 10-node Ring (top) and a 4-regular Expander (bottom). On the Ring, the signal stays trapped near node 0 and W^t stays diagonal for many rounds. On the Expander, both node values and the entire matrix W^t rapidly flatten to 1/n = 0.10. That geometric contrast is the engine of privacy amplification.

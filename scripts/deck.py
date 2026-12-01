@@ -5,7 +5,7 @@ Follows culling-presentation doctrine:
   - 100% English, zero text walls, visual-first editorial light palette
   - Click-by-click progressive reveals (<p:timing> Entrance animations)
   - Embedded looping MP4 videos (repeatCount="indefinite")
-  - Separate numbering: 1..20 for main talk, A1..A5 for proof annexes
+  - Separate numbering: 1..14 for main talk (7 slides for Act III Muffliato), A1..A5 for compact proof annexes
 """
 from __future__ import annotations
 

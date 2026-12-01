@@ -1,655 +1,478 @@
-"""Progressive multi-layer 3B1B-style visual figures for the Muffliato PPTX.
-Every 'build' slide generates step-by-step PNG layers (e.g. s04_chasm_1.png, _2.png, _3.png)
-at exact identical canvas dimensions (9.16 x 4.20 in @ 200 DPI) for zero-jitter OOXML on-click reveals.
+"""Progressive multi-layer 3B1B-style visual figures for the Muffliato PPTX (7+5 edition).
+Every 'build' slide generates step-by-step PNG layers at exact identical canvas dimensions
+(9.16 x 4.20 in @ 200 DPI) for zero-jitter OOXML on-click reveals.
 """
 from __future__ import annotations
+
 import sys
 from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import matplotlib.image as mpimg
 import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from style import *
+from style import *  # noqa: E402, F403
 
 FIG_W, FIG_H = 9.16, 4.20
+
 
 def save_fig(fig, name: str):
     fig.savefig(FIGS / f"{name}.png", dpi=200, facecolor=PAPER)
     plt.close(fig)
 
+
 # =========================================================================
-# S04 : The Privacy-Utility Chasm (3 progressive clicks)
+# S04 : The Factor-n Chasm & Pairwise Network DP (3 progressive clicks)
 # =========================================================================
-def build_s04_chasm():
+def build_s04_pndp():
     n_vals = np.logspace(1, 4, 200)
     err_central = 1.0 / (n_vals ** 2)
     err_ldp = 1.0 / n_vals
+    err_muff = 2.4 / (n_vals ** 2)
 
-    for step in (1, 2, 3):
-        fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax.plot(n_vals, err_central, color=TEAL, lw=3.2, label=r"Central DP (Trusted Server):  $\mathbb{E}[(x_{\mathrm{out}}-\bar{x})^2] \sim \frac{\alpha\Delta^2}{2n^2\varepsilon}$")
-        ax.fill_between(n_vals, err_central * 0.4, err_central, color=TEAL, alpha=0.08)
-
-        if step >= 2:
-            ax.plot(n_vals, err_ldp, color=CORAL, lw=3.2, label=r"Local DP (No Server):  $\mathbb{E}[(x_{\mathrm{out}}-\bar{x})^2] \sim \frac{\alpha\Delta^2}{2n\varepsilon}$")
-            # Vertical gap arrow at n = 1000
-            ax.annotate("", xy=(1000, 1e-6), xytext=(1000, 1e-3),
-                        arrowprops=dict(arrowstyle="<->", color=INK, lw=2.2))
-            ax.text(1200, 3e-5, "Factor n chasm!\n(1000× worse at n=1000)", fontsize=10.5, fontweight='bold', color=CORAL, va='center')
-
-        if step >= 3:
-            # Show Muffliato target band
-            err_muff = 2.5 / (n_vals ** 2)
-            ax.plot(n_vals, err_muff, color=BLUE, lw=3.0, ls="--", label=r"Muffliato Goal (Peer-to-Peer, No Server):  $\tilde{\mathcal{O}}\left(\frac{\alpha\Delta^2}{n^2\varepsilon}\right)$")
-            ax.annotate("Can decentralization alone\nclose this factor-n gap?", xy=(120, 2.5/120**2), xytext=(18, 1.4e-5),
-                        arrowprops=dict(arrowstyle="->", color=BLUE, lw=2.0),
-                        fontsize=10.5, fontweight='bold', color=BLUE,
-                        bbox=dict(boxstyle="round,pad=0.4", fc=BLUE_P, ec=BLUE, lw=1.2))
-
-        ax.set_xscale("log"); ax.set_yscale("log")
-        ax.set_xlim(10, 1e4); ax.set_ylim(5e-9, 0.3)
-        ax.set_xlabel("Number of Users  n", fontsize=11, fontweight='bold', color=INK)
-        ax.set_ylabel("Mean Squared Error  (log scale)", fontsize=11, fontweight='bold', color=INK)
-        ax.grid(True, which="both", ls=":", alpha=0.4)
-        ax.legend(loc="lower left", frameon=True, facecolor=PAPER, edgecolor=GREY_P, fontsize=9.5)
-        plt.tight_layout()
-        save_fig(fig, f"s04_chasm_{step}")
-
-# =========================================================================
-# S05 : LDP Myth vs Network Reality (3 progressive clicks)
-# =========================================================================
-def build_s05_ldp_vs_view():
     G = nx.cycle_graph(6)
     pos = nx.circular_layout(G)
 
     for step in (1, 2, 3):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        # Left panel
-        nx.draw_networkx_edges(G, pos, ax=ax1, edge_color=GREY_L, width=2.2)
-        nx.draw_networkx_nodes(G, pos, ax=ax1, node_color=BLUE_P, edgecolors=BLUE, linewidths=2.2, node_size=950)
-        lbl1 = {i: f"u{i}" for i in range(6)}
-        nx.draw_networkx_labels(G, pos, labels=lbl1, ax=ax1, font_size=9.5, font_weight='bold', font_color=INK)
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+
+        # Left panel: Factor-n Chasm
+        ax1 = fig.add_axes([0.075, 0.14, 0.41, 0.76])
+        ax1.plot(n_vals, err_central, color=TEAL, lw=2.8, label=r"Central DP: $\sim 1/n^2$")
+        ax1.fill_between(n_vals, err_central * 0.45, err_central, color=TEAL, alpha=0.08)
+        ax1.plot(n_vals, err_ldp, color=CORAL, lw=2.8, label=r"Local DP: $\sim 1/n$")
+        ax1.annotate("", xy=(1000, 1e-6), xytext=(1000, 1e-3),
+                     arrowprops=dict(arrowstyle="<->", color=INK, lw=1.8))
+        ax1.text(1220, 3.2e-5, "Factor n\nchasm!", fontsize=8.5, fontweight="bold",
+                 color=CORAL, ha="left", va="center")
 
         if step >= 2:
-            ax1.scatter([0], [0], s=1400, color=CORAL, alpha=0.18)
-            ax1.scatter([0], [0], s=650, color=CORAL)
-            ax1.text(0, 0, "SPY", fontsize=9.5, fontweight='bold', color="white", ha='center', va='center')
+            ax1.plot(n_vals, err_muff, color=BLUE, lw=2.4, ls="--", label=r"Muffliato Goal: $\tilde{\mathcal{O}}(1/n^2)$")
+
+        ax1.set_xscale("log")
+        ax1.set_yscale("log")
+        ax1.set_xlim(10, 1e4)
+        ax1.set_ylim(5e-9, 0.25)
+        ax1.set_xlabel("Number of Users n", fontsize=9.5, fontweight="bold", color=INK)
+        ax1.set_ylabel("Mean Squared Error (log)", fontsize=9.5, fontweight="bold", color=INK)
+        ax1.set_title("Privacy-Utility Chasm (Central vs. Local)", fontsize=10.0, fontweight="bold", color=INK, pad=8)
+        ax1.grid(True, which="both", ls=":", alpha=0.4)
+        ax1.legend(loc="lower left", frameon=True, facecolor=PAPER, edgecolor=GREY_P, fontsize=8.2)
+
+        # Right panel: LDP Myth -> Local View O_v -> PNDP Formalism
+        if step == 1:
+            ax2 = fig.add_axes([0.53, 0.10, 0.45, 0.80])
+            nx.draw_networkx_edges(G, pos, ax=ax2, edge_color=GREY_L, width=2.0)
+            nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=BLUE_P, edgecolors=BLUE, linewidths=2.0, node_size=750)
+            nx.draw_networkx_labels(G, pos, labels={i: f"u{i}" for i in range(6)}, ax=ax2,
+                                    font_size=8.8, font_weight="bold", font_color=INK)
+            ax2.scatter([0], [0], s=1100, color=CORAL, alpha=0.16)
+            ax2.scatter([0], [0], s=500, color=CORAL)
+            ax2.text(0, 0, "SPY", fontsize=8.5, fontweight="bold", color="white", ha="center", va="center")
             for u in G.nodes():
-                ax1.annotate("", xy=(0, 0), xytext=pos[u], arrowprops=dict(arrowstyle="->", color=CORAL, lw=1.5, ls="--", alpha=0.75))
-            ax1.set_title("Local DP Assumption (Too Pessimistic)\nAdversary sees EVERY wire → Noise ~ 1/n", fontsize=10.5, fontweight='bold', color=CORAL)
-        else:
-            ax1.set_title("Peer-to-Peer Decentralized Network\nUsers only talk along graph edges", fontsize=10.5, fontweight='bold', color=INK)
-        ax1.set_xlim(-1.55, 1.55); ax1.set_ylim(-1.32, 1.32); ax1.axis('off')
-
-        # Right panel
-        ax2.set_xlim(-1.82, 1.82); ax2.set_ylim(-1.32, 1.32); ax2.axis('off')
-        if step >= 3:
-            nx.draw_networkx_edges(G, pos, ax=ax2, edge_color=GREY_P, width=2.0)
-            nx.draw_networkx_edges(G, pos, edgelist=[(2, 3), (3, 4)], ax=ax2, edge_color=TEAL, width=4.0)
-            cols = [BLUE if i == 0 else (CORAL if i == 3 else (TEAL if i in (2, 4) else GREY_P)) for i in range(6)]
-            nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=cols, edgecolors=INK, linewidths=2.0, node_size=900)
-            lbl2 = {0: "u", 3: "v", 2: r"$w_1$", 4: r"$w_2$", 1: "·", 5: "·"}
-            nx.draw_networkx_labels(G, pos, labels=lbl2, ax=ax2, font_size=10, font_weight='bold', font_color="white")
-            for t_obj in ax2.texts:
-                if t_obj.get_text() == "·": t_obj.set_color(INK)
-            ax2.text(pos[0][0] + 0.24, pos[0][1], "Source $u$\n($x_u + \\eta_u$)", ha='left', va='center', fontsize=8.5, fontweight='bold', color=BLUE)
-            ax2.text(pos[3][0] - 0.24, pos[3][1], "Observer $v$\n(View $\\mathcal{O}_v$)", ha='right', va='center', fontsize=8.5, fontweight='bold', color=CORAL)
-            ax2.set_title("Network Reality (Pairwise Network DP)\n$v$ ONLY observes direct neighbors $w_1, w_2$!", fontsize=10.5, fontweight='bold', color=TEAL)
-        else:
-            ax2.text(0, 0, "?", fontsize=54, fontweight='bold', color=GREY_P, ha='center', va='center')
-
-        plt.tight_layout()
-        save_fig(fig, f"s05_ldp_vs_view_{step}")
-
-# =========================================================================
-# S06 : Naming the Discovery — Rényi DP & PNDP & Conversion (3 clicks)
-# =========================================================================
-def build_s06_pndp_rdp():
-    alphas = np.linspace(1.05, 12, 300)
-    delta = 1e-5
-    sigma, Delta = 2.0, 1.0
-    rdp = alphas * (Delta ** 2) / (2 * sigma ** 2)
-    penalty = np.log(1.0 / delta) / (alphas - 1.0)
-    eps_total = rdp + penalty
-    opt_idx = np.argmin(eps_total)
-
-    for step in (1, 2, 3):
-        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax1 = fig.add_axes([0.02, 0.04, 0.50, 0.92]); ax1.axis('off')
-        ax2 = fig.add_axes([0.60, 0.16, 0.37, 0.72])
-        # Left: Progressive formalism cards
-        ax1.text(0.02, 0.90, "1. Rényi Differential Privacy (RDP)", fontsize=11, fontweight='bold', color=BLUE)
-        ax1.text(0.04, 0.77, r"$D_\alpha(P \| Q) = \frac{1}{\alpha - 1}\ln\int p(z)^\alpha q(z)^{1-\alpha}dz \;\to\; D_{\mathrm{KL}}(P\|Q)$", fontsize=9.8, color=INK)
-        ax1.text(0.04, 0.66, r"• Linear composition: $\varepsilon_1 + \varepsilon_2$   • Gaussian: $D_\alpha = \frac{\alpha\Delta^2}{2\sigma^2}$", fontsize=9.0, color=GREY)
-
-        if step >= 2:
-            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.30), 0.96, 0.28, boxstyle="round,pad=0.015,rounding_size=0.03", fc=BLUE_P, ec=BLUE, lw=1.5))
-            ax1.text(0.05, 0.50, r"2. Definition 5: $(\alpha, f)$-Pairwise Network DP (PNDP)", fontsize=10.2, fontweight='bold', color=BLUE_D)
-            ax1.text(0.05, 0.37, r"$D_\alpha(\mathcal{O}_v(\mathcal{A}(D)) \,\|\, \mathcal{O}_v(\mathcal{A}(D'))) \leq f(u,v) = \varepsilon_{u \to v}$", fontsize=10.0, color=INK)
-
-        if step >= 3:
-            ax1.text(0.02, 0.19, "3. Three Granularity Levels", fontsize=10.5, fontweight='bold', color=TEAL)
-            ax1.text(0.04, 0.06, r"Pairwise $\varepsilon_{u\to v}^T$  $\to$  Node Mean $\bar{\varepsilon}_v = \frac{1}{n}\sum_{u\ne v}\varepsilon_{u\to v}^T$  $\to$  Global $\bar{\varepsilon} = \max_v \bar{\varepsilon}_v$", fontsize=8.8, color=INK)
-
-        # Right: Conversion U-curve (shown at step 3, hidden/teased before)
-        if step >= 3:
-            ax2.plot(alphas, rdp, color=BLUE, ls="--", lw=1.8, label=r"RDP term: $\frac{\alpha\Delta^2}{2\sigma^2}$")
-            ax2.plot(alphas, penalty, color=AMBER, ls="--", lw=1.8, label=r"Markov tail: $\frac{\ln(1/\delta)}{\alpha - 1}$")
-            ax2.plot(alphas, eps_total, color=TEAL, lw=3.0, label=r"Total $\varepsilon(\alpha)$")
-            ax2.scatter([alphas[opt_idx]], [eps_total[opt_idx]], color=CORAL, s=80, zorder=5)
-            ax2.annotate(f"Optimal $\\alpha^*$ = {alphas[opt_idx]:.1f}", xy=(alphas[opt_idx], eps_total[opt_idx]),
-                         xytext=(alphas[opt_idx] - 3.6, eps_total[opt_idx] + 3.0),
-                         arrowprops=dict(arrowstyle="->", color=CORAL, lw=1.5), fontsize=9, fontweight='bold', color=CORAL)
-            ax2.set_ylim(0, 12); ax2.set_xlim(1, 12)
-            ax2.set_xlabel(r"Rényi Order $\alpha > 1$", fontsize=9.5, fontweight='bold')
-            ax2.set_ylabel(r"Converted $(\varepsilon, \delta)$-DP ($\delta = 10^{-5}$)", fontsize=9.5, fontweight='bold')
-            ax2.set_title(r"Why Optimize $\alpha$? (Markov Conversion)", fontsize=10, fontweight='bold', color=INK)
-            ax2.legend(frameon=False, fontsize=8, loc="upper right")
-            ax2.grid(True, ls=":", alpha=0.4)
-        else:
-            ax2.axis('off')
-            msg = "Next: How does α map\nto standard (ε, δ)-DP?" if step == 2 else "Why Rényi DP?\nClean Gaussian + Exact Composition"
-            ax2.text(0.5, 0.5, msg, ha='center', va='center', fontsize=11, color=GREY_L, fontweight='bold')
-
-        save_fig(fig, f"s06_pndp_rdp_{step}")
-
-# =========================================================================
-# S07 : Inside the Black Box — Step-by-Step Gossip + Matrix W^t (4 clicks!)
-# =========================================================================
-def build_s07_gossip_steps():
-    n = 6
-    G = nx.path_graph(n)
-    pos = {i: np.array([i * 1.3, 0.0]) for i in range(n)}
-    A = nx.to_numpy_array(G)
-    W = A * 0.25
-    np.fill_diagonal(W, 1.0 - np.sum(W, axis=1))
-
-    steps_t = [0, 1, 3, 18]
-    titles = [
-        r"$t = 0$: Secret Injected at $u$ ($W^0 = I$)",
-        r"$t = 1$: 1 Hop — Distant Observer $v$ Still Sees ZERO!",
-        r"$t = 3$: Signal Spreads — Intermediate Noise Mixes In",
-        r"$t = 18$: Relaxed! $W^t \to \frac{1}{n}\mathbf{1}\mathbf{1}^\top \;\Rightarrow\;$ Signal Diluted to $1/n$!"
-    ]
-
-    for idx, (t, ttl) in enumerate(zip(steps_t, titles), start=1):
-        Wt = np.linalg.matrix_power(W, t)
-        sig = Wt[0]  # signal from u=0
-
-        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax1 = fig.add_axes([0.02, 0.08, 0.56, 0.80])
-        ax2 = fig.add_axes([0.62, 0.16, 0.35, 0.72])
-
-        # Left: Path Graph with live node values & signal bars
-        nx.draw_networkx_edges(G, pos, ax=ax1, edge_color=GREY_L, width=3.0)
-        node_cols = [BLUE if i == 0 else (CORAL if i == n - 1 else (TEAL if sig[i] > 0.01 else GREY_P)) for i in range(n)]
-        nx.draw_networkx_nodes(G, pos, ax=ax1, node_color=node_cols, node_size=1100, edgecolors=INK, linewidths=2.0)
-
-        for i in range(n):
-            name = "u" if i == 0 else ("v" if i == n - 1 else f"w{i}")
-            txt_col = "white" if node_cols[i] != GREY_P else INK
-            ax1.text(pos[i][0], 0.04, name, ha='center', va='center', fontsize=10, fontweight='bold', color=txt_col)
-            ax1.text(pos[i][0], -0.28, f"{sig[i]:.2f}", ha='center', va='center', fontsize=10, fontweight='bold',
-                     color=CORAL if i == n - 1 else BLUE_D,
-                     bbox=dict(boxstyle="round,pad=0.2", fc=WASH, ec=GREY_P))
-            # Mini vertical bar above node showing signal strength
-            ax1.bar(pos[i][0], sig[i] * 0.75, width=0.45, bottom=0.22, color=BLUE if i != n - 1 else CORAL, alpha=0.8)
-
-        ax1.set_xlim(-0.8, (n - 1) * 1.3 + 0.8)
-        ax1.set_ylim(-0.55, 1.15)
-        ax1.set_title(ttl, fontsize=10, fontweight='bold', color=INK, pad=8)
-        ax1.axis('off')
-
-        # Right: Matrix W^t with exact numbers inside cells!
-        ax2.imshow(Wt, cmap="Blues", vmin=0, vmax=0.75)
-        for r in range(n):
-            for c in range(n):
-                val = Wt[r, c]
-                ax2.text(c, r, f"{val:.2f}", ha='center', va='center', fontsize=8,
-                         fontweight='bold', color="white" if val > 0.38 else INK)
-        ax2.set_title(f"Live Matrix $W^{{{t}}}$ (Signal Weights)", fontsize=10, fontweight='bold', color=BLUE_D, pad=8)
-        ax2.set_xlabel("Column w (Receiver)", fontsize=9, fontweight='bold')
-        ax2.set_ylabel("Row u (Source)", fontsize=9, fontweight='bold')
-        ax2.set_xticks(range(n)); ax2.set_yticks(range(n))
-
-        save_fig(fig, f"s07_gossip_steps_{idx}")
-
-# =========================================================================
-# S08 : Theorem 1 - Signal over accumulated noise (3 clicks)
-# =========================================================================
-def build_s08_theorem1():
-    srcs = np.arange(1, 9)
-    col = np.array([0.04, 0.07, 0.16, 0.30, 0.17, 0.10, 0.07, 0.04])  # entries (W_{0:t})_{k,w}
-    u_idx = 3
-
-    for step in (1, 2, 3):
-        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-
-        # Formula card (always visible)
-        axf = fig.add_axes([0.02, 0.58, 0.96, 0.38]); axf.axis("off")
-        axf.add_patch(mpatches.FancyBboxPatch((0.0, 0.0), 1.0, 1.0, boxstyle="round,pad=0,rounding_size=0.05",
-                                              fc=WASH, ec=BLUE, lw=1.8, transform=axf.transAxes))
-        axf.text(0.5, 0.82, "Theorem 1: privacy loss of gossip from u to v (Eq. 6)", ha="center", va="center",
-                 fontsize=11.5, fontweight="bold", color=BLUE_D, transform=axf.transAxes)
-        axf.text(0.5, 0.36, r"$f(u,v)=\frac{\alpha\Delta^2}{2\sigma^2}\;\sum_{w\in\mathcal{V}}\;\sum_{t\in\mathcal{P}^T_{\{v,w\}}}\;"
-                            r"\frac{(W_{0:t})_{u,w}^{2}}{\|(W_{0:t})_{w}\|^{2}}$",
-                 ha="center", va="center", fontsize=17, color=INK, transform=axf.transAxes)
-
-        if step == 1:
-            fig.text(0.5, 0.30, "How much of u's secret can v learn?", ha="center", va="center",
-                     fontsize=15, fontweight="bold", color=GREY_L)
-            fig.text(0.5, 0.18, "Every round t where v talks to a neighbor w adds one term.", ha="center",
-                     va="center", fontsize=11, color=GREY_L)
-
-        if step >= 2:
-            axb = fig.add_axes([0.08, 0.12, 0.38, 0.33])
-            colors = [BLUE if i == u_idx else AMBER for i in range(len(srcs))]
-            axb.bar(srcs, col, color=colors, edgecolor=INK, lw=0.8, width=0.7)
-            axb.set_xticks(srcs)
-            axb.set_xticklabels([("u" if i == u_idx else str(k)) for i, k in enumerate(srcs)], fontsize=9)
-            axb.set_ylim(0, 0.40)
-            axb.set_yticks([0, 0.2, 0.4])
-            axb.tick_params(axis="y", labelsize=8)
-            axb.set_xlabel("Source node k", fontsize=9, fontweight="bold")
-            axb.set_ylabel(r"$(W_{0:t})_{k,w}$", fontsize=10)
-            axb.set_title("Who reaches relay w by round t?", fontsize=10, fontweight="bold", color=INK, pad=6)
-            axb.spines[["top", "right"]].set_visible(False)
-            axb.annotate("signal of u", xy=(srcs[u_idx], col[u_idx]), xytext=(6.2, 0.33),
-                         arrowprops=dict(arrowstyle="->", color=BLUE, lw=1.6), fontsize=9.5,
-                         fontweight="bold", color=BLUE)
-
-            axr = fig.add_axes([0.52, 0.30, 0.46, 0.20]); axr.axis("off")
-            axr.add_patch(mpatches.FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.06",
-                                                  fc="#FFFFFF", ec=GREY_L, lw=1.3, transform=axr.transAxes))
-            axr.text(0.5, 0.70, r"$\frac{\mathrm{signal\ of\ }u\ \mathrm{at}\ w}{\mathrm{noise\ piled\ up\ at}\ w}$",
-                     ha="center", va="center", fontsize=14, color=INK, transform=axr.transAxes)
-            axr.text(0.5, 0.20, "blue bar squared  /  all bars squared and summed", ha="center", va="center",
-                     fontsize=9.5, color=GREY, transform=axr.transAxes)
-
-        if step >= 3:
-            axm = fig.add_axes([0.52, 0.04, 0.46, 0.22]); axm.axis("off")
-            axm.add_patch(mpatches.FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.06",
-                                                  fc="#E6F5F3", ec=TEAL, lw=1.6, transform=axm.transAxes))
-            axm.text(0.5, 0.82, "Mean loss towards v (Eq. 7)", ha="center", va="center", fontsize=10,
-                     fontweight="bold", color=TEAL, transform=axm.transAxes)
-            axm.text(0.5, 0.46, r"$\bar{\varepsilon}_v=\frac{\alpha\Delta^2}{2n\sigma^2}\,T_v$", ha="center",
-                     va="center", fontsize=15, color=INK, transform=axm.transAxes)
-            axm.text(0.5, 0.14, r"$n/T_v$ times smaller than LDP", ha="center", va="center", fontsize=9.5,
-                     color=GREY, transform=axm.transAxes)
-
-        save_fig(fig, f"s08_theorem1_{step}")
-
-# =========================================================================
-# S10 : Corollary 1, Spectral Gap & Relaxation Time (3 clicks)
-# =========================================================================
-def build_s10_spectral_gap():
-    for step in (1, 2, 3):
-        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax1 = fig.add_axes([0.02, 0.04, 0.52, 0.92]); ax1.axis('off')
-        ax2 = fig.add_axes([0.63, 0.16, 0.34, 0.72])
-
-        ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.66), 0.96, 0.30, boxstyle="round,pad=0.015,rounding_size=0.03", fc=WASH, ec=BLUE, lw=1.5))
-        ax1.text(0.50, 0.88, "Corollary 1: Privacy Becomes Pure Geometry", ha='center', fontsize=10, fontweight='bold', color=BLUE_D)
-        ax1.text(0.50, 0.74, r"$\varepsilon_{u\to v}^T(\alpha) \leq \frac{\alpha\Delta^2 n}{2\sigma^2} \max_{\{v,w\}} W_{v,w}^{-2} \sum_{t=1}^T \mathbb{P}(X^t = v \mid X^0 = u)^2$",
-                 ha='center', fontsize=9.8, color=INK)
-
-        if step >= 2:
-            ax1.text(0.02, 0.52, r"Spectral Decomposition of $W^t$:", fontsize=10, fontweight='bold', color=VIOLET)
-            ax1.text(0.03, 0.40, r"$W^t = \frac{1}{n}\mathbf{1}\mathbf{1}^\top \;(\lambda_1=1) \;+\; \sum_{k=2}^n \lambda_k^t v_k v_k^\top \;(\mathrm{decays\ as\ }(1-\lambda_W)^t)$", fontsize=9.8, color=INK)
-
-            # Right plot: Eigenvalue spectrum bar (Ring vs Expander)
-            ax2.hlines(1, -1, 1, color=GREY_L, lw=2)
-            ax2.hlines(0, -1, 1, color=GREY_L, lw=2)
-            # Ring eigenvalues
-            ring_eigs = np.cos(2 * np.pi * np.arange(1, 7) / 12)
-            ax2.scatter([1.0], [1], color=INK, s=110, zorder=5)
-            ax2.scatter(ring_eigs, np.ones_like(ring_eigs), color=CORAL, s=65, zorder=4)
-            ax2.annotate("", xy=(ring_eigs[0], 1.15), xytext=(1.0, 1.15), arrowprops=dict(arrowstyle="<->", color=CORAL, lw=2))
-            ax2.annotate(r"Tiny $\lambda_W \sim 1/n^2$", xy=(0.93, 1.18), xytext=(0.18, 1.34),
-                         arrowprops=dict(arrowstyle="->", color=CORAL, lw=1.4),
-                         fontsize=8.5, fontweight='bold', color=CORAL, ha='center')
-
-            # Expander eigenvalues
-            exp_eigs = np.linspace(-0.45, 0.45, 6)
-            ax2.scatter([1.0], [0], color=INK, s=110, zorder=5)
-            ax2.scatter(exp_eigs, np.zeros_like(exp_eigs), color=TEAL, s=65, zorder=4)
-            ax2.annotate("", xy=(0.45, 0.15), xytext=(1.0, 0.15), arrowprops=dict(arrowstyle="<->", color=TEAL, lw=2.2))
-            ax2.text(0.68, 0.28, r"Huge $\lambda_W = \Theta(1)$", fontsize=8.8, fontweight='bold', color=TEAL, ha='center')
-
-            ax2.set_yticks([0, 1]); ax2.set_yticklabels(["Expander", "Ring"], fontsize=9.5, fontweight='bold')
-            ax2.set_xlim(-1.12, 1.14); ax2.set_ylim(-0.4, 1.58)
-            ax2.set_xlabel("Eigenvalues of W", fontsize=9.5, fontweight='bold')
-            ax2.set_title(r"Spectral Gap: $\lambda_W = 1 - |\lambda_2|$", fontsize=10.5, fontweight='bold', color=INK)
-        else:
-            ax2.axis('off')
-            ax2.text(0.5, 0.5, "Leakage = Random Walk\nReturn Probability²", ha='center', va='center', fontsize=12, fontweight='bold', color=BLUE)
-
-        if step >= 3:
-            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.04), 0.96, 0.25, boxstyle="round,pad=0.015,rounding_size=0.03", fc="#F3EFFA", ec=VIOLET, lw=1.5))
-            ax1.text(0.50, 0.21, r"Relaxation Time:  $t_{\mathrm{rel}} = 1 / \lambda_W$  (Time Constant $\tau$)", ha='center', fontsize=9.8, fontweight='bold', color=VIOLET)
-            ax1.text(0.50, 0.09, r"$(1 - \lambda_W)^t \approx e^{-t / t_{\mathrm{rel}}}$   |   Ring: $O(n^2)$   vs.   Expander: $O(1)$", ha='center', fontsize=9.5, color=INK)
-
-        save_fig(fig, f"s10_spectral_gap_{step}")
-
-# =========================================================================
-# S11 : Accelerating Mixing — Order-2 Chebyshev Recursion & gamma(lambda_W) (3 clicks)
-# =========================================================================
-def build_s11_chebyshev():
-    lams = np.linspace(0.005, 1.0, 250)
-    gammas = 2.0 * (1.0 - np.sqrt(lams * (1.0 - lams / 4.0))) / ((1.0 - lams / 2.0) ** 2)
-
-    for step in (1, 2, 3):
-        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax1 = fig.add_axes([0.02, 0.04, 0.48, 0.92]); ax1.axis("off")
-        ax2 = fig.add_axes([0.57, 0.16, 0.40, 0.72])
-
-        # Left card 1: Order 1 bottleneck
-        ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.68), 0.96, 0.27, boxstyle="round,pad=0.015,rounding_size=0.03",
-                                              fc="#FDF2F2", ec=CORAL, lw=1.5))
-        ax1.text(0.06, 0.88, "Order 1 (Standard Gossip): Memoryless", fontsize=10, fontweight="bold", color=CORAL)
-        ax1.text(0.06, 0.75, r"$x^{t+1} = W x^t \quad\Rightarrow\quad T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\lambda_W)$",
-                 fontsize=10.5, color=INK)
-
-        if step >= 2:
-            # Left card 2: Order 2 Chebyshev recursion
-            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.34), 0.96, 0.29, boxstyle="round,pad=0.015,rounding_size=0.03",
-                                                  fc="#F3EFFA", ec=VIOLET, lw=1.6))
-            ax1.text(0.06, 0.56, "Order 2 (Chebyshev, Algo 1): 1-Step Momentum", fontsize=10, fontweight="bold", color=VIOLET)
-            ax1.text(0.06, 0.42, r"$x^{t+1} = \gamma W x^t + (1 - \gamma) x^{t-1}$", fontsize=11.5, color=INK)
-
-            ax2.plot(lams, gammas, color=VIOLET, lw=3.0)
-            ax2.fill_between(lams, 1.0, gammas, color=VIOLET, alpha=0.10)
-            ax2.set_xlim(0.0, 1.02); ax2.set_ylim(0.95, 2.08)
-            ax2.set_xlabel(r"Spectral Gap $\lambda_W \in (0, 1]$", fontsize=9.5, fontweight="bold")
-            ax2.set_ylabel(r"Momentum $\gamma \in (1, 2)$", fontsize=9.5, fontweight="bold")
-            ax2.set_title(r"Critical Damping $\gamma(\lambda_W)$ (Algo 1)", fontsize=10.5, fontweight="bold", color=VIOLET)
-            ax2.annotate("Slow graph (Ring)\n$\\gamma \\to 2$ (High inertia)", xy=(0.03, 1.72), xytext=(0.30, 1.82),
-                         arrowprops=dict(arrowstyle="->", color=INK, lw=1.4), fontsize=8.5, fontweight="bold")
-            ax2.grid(True, ls=":", alpha=0.4)
-        else:
+                ax2.annotate("", xy=(0, 0), xytext=pos[u],
+                             arrowprops=dict(arrowstyle="->", color=CORAL, lw=1.3, ls="--", alpha=0.75))
+            ax2.set_title("Local DP Illusion: Omniscient Spy\nSees EVERY wire → noise degrades by n",
+                          fontsize=9.8, fontweight="bold", color=CORAL, pad=6)
+            ax2.set_xlim(-1.5, 1.5)
+            ax2.set_ylim(-1.35, 1.35)
             ax2.axis("off")
-            ax2.text(0.5, 0.5, "How can we cut\nstopping time without\nextra communication?", ha="center", va="center",
-                     fontsize=11.5, fontweight="bold", color=GREY_L)
 
-        if step >= 3:
-            # Left card 3: Theorem 2 + Post-processing privacy
-            ax1.add_patch(mpatches.FancyBboxPatch((0.02, 0.04), 0.96, 0.25, boxstyle="round,pad=0.015,rounding_size=0.03",
-                                                  fc="#E6F5F3", ec=TEAL, lw=1.6))
-            ax1.text(0.06, 0.22, "Theorem 2: Square-Root Speedup + Same Privacy", fontsize=9.8, fontweight="bold", color=TEAL)
-            ax1.text(0.06, 0.10, r"$T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$  (post-processing $\Rightarrow$ Thm 1 holds!)",
-                     fontsize=9.6, color=INK)
-            ax2.text(0.64, 1.48, r"$\gamma = 2\frac{1 - \sqrt{\lambda_W(1-\lambda_W/4)}}{(1-\lambda_W/2)^2}$" + "\nFewer steps = Less leakage!",
-                     ha="center", va="center", fontsize=9.2, fontweight="bold", color=TEAL,
-                     bbox=dict(boxstyle="round,pad=0.35", fc="#E6F5F3", ec=TEAL, lw=1.5))
+        else:
+            # Top-right: Network Reality (Local View O_v)
+            y_top = 0.42 if step == 3 else 0.10
+            h_top = 0.50 if step == 3 else 0.80
+            ax2 = fig.add_axes([0.52, y_top, 0.46, h_top])
+            nx.draw_networkx_edges(G, pos, ax=ax2, edge_color=GREY_P, width=1.8)
+            nx.draw_networkx_edges(G, pos, edgelist=[(2, 3), (3, 4)], ax=ax2, edge_color=TEAL, width=3.8)
+            cols = [BLUE if i == 0 else (CORAL if i == 3 else (TEAL if i in (2, 4) else GREY_P)) for i in range(6)]
+            nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=cols, edgecolors=INK, linewidths=1.7, node_size=620)
+            lbl2 = {0: "u", 3: "v", 2: r"$w_1$", 4: r"$w_2$", 1: "·", 5: "·"}
+            nx.draw_networkx_labels(G, pos, labels=lbl2, ax=ax2, font_size=9.2, font_weight="bold", font_color="white")
+            for t_obj in ax2.texts:
+                if t_obj.get_text() == "·":
+                    t_obj.set_color(INK)
+            ax2.text(pos[0][0] + 0.25, pos[0][1], "Source u\n(x_u + η_u)", ha="left", va="center",
+                     fontsize=8.2, fontweight="bold", color=BLUE)
+            ax2.text(pos[3][0] - 0.25, pos[3][1], "Observer v\n(View O_v)", ha="right", va="center",
+                     fontsize=8.2, fontweight="bold", color=CORAL)
+            ax2.set_title("Network Reality: Local View O_v (Direct Neighbors Only)",
+                          fontsize=9.6, fontweight="bold", color=TEAL, pad=4)
+            ax2.set_xlim(-1.95, 1.95)
+            ax2.set_ylim(-1.35, 1.35)
+            ax2.axis("off")
 
-        save_fig(fig, f"s11_chebyshev_{step}")
+            if step >= 3:
+                # Bottom-right: PNDP Formalism Card
+                ax3 = fig.add_axes([0.52, 0.04, 0.46, 0.35])
+                ax3.axis("off")
+                ax3.set_xlim(0, 10)
+                ax3.set_ylim(0, 5)
+                ax3.add_patch(mpatches.FancyBboxPatch((0.15, 0.25), 9.7, 4.5,
+                                                      boxstyle="round,pad=0.12", fc=BLUE_P, ec=BLUE, lw=1.6))
+                ax3.text(5.0, 4.05, "Def. 5 · Pairwise Network Rényi DP (PNDP)",
+                         ha="center", va="center", fontsize=9.4, fontweight="bold", color=BLUE_D)
+                ax3.text(5.0, 2.70,
+                         r"$D_\alpha\!\left(\mathcal{O}_v(\mathcal{A}(D)) \;\|\; \mathcal{O}_v(\mathcal{A}(D'))\right) \;\leq\; \varepsilon_{u \to v}(\alpha)$",
+                         ha="center", va="center", fontsize=10.8, fontweight="bold", color=INK)
+                ax3.text(5.0, 1.15,
+                         r"Node-mean $\bar{\varepsilon}_v = \frac{1}{n-1}\sum_{u\ne v}\varepsilon_{u\to v}$   |   Optimal $\alpha > 1 \to (\varepsilon,\delta)$-DP (Annex A5)",
+                         ha="center", va="center", fontsize=8.0, color=GREY)
+
+        save_fig(fig, f"s04_pndp_{step}")
+
 
 # =========================================================================
-# S13 : Synchronous (Algo 1) vs Randomized (Algo 2) (3 clicks)
+# S05 : Gossip Diffusion W^t & Theorem 1 SNR (3 progressive clicks)
 # =========================================================================
-def build_s13_sync_vs_rand():
-    G = nx.cycle_graph(6)
-    pos = nx.circular_layout(G)
+def build_s05_thm1():
+    # 6-node path gossip matrix W
+    n = 6
+    W = np.zeros((n, n))
+    for i in range(n):
+        nbrs = [j for j in (i - 1, i + 1) if 0 <= j < n]
+        W[i, i] = 0.5
+        for j in nbrs:
+            W[i, j] = 0.5 / len(nbrs)
+
+    W0 = np.eye(n)
+    W3 = np.linalg.matrix_power(W, 3)
+    W18 = np.linalg.matrix_power(W, 18)
 
     for step in (1, 2, 3):
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        # Left: Algo 1 Synchronous
-        nx.draw_networkx_edges(G, pos, ax=ax1, edge_color=BLUE, width=3.2)
-        nx.draw_networkx_nodes(G, pos, ax=ax1, node_color=BLUE_P, edgecolors=BLUE, linewidths=2.2, node_size=750)
-        nx.draw_networkx_labels(G, pos, ax=ax1, font_size=9.5, font_weight='bold', font_color=INK)
-        ax1.set_title("Algorithm 1: Synchronous Muffliato\nALL edges fire at once (needs global clock)\n" + r"Cost: $d_v \cdot T$ messages  |  Chebyshev $\sqrt{\lambda_W}$",
-                      fontsize=9.5, fontweight='bold', color=BLUE_D)
-        ax1.set_xlim(-1.4, 1.4); ax1.set_ylim(-1.35, 1.35); ax1.axis('off')
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
 
-        # Right: Algo 2 Randomized
-        nx.draw_networkx_edges(G, pos, ax=ax2, edge_color=GREY_P, width=1.8)
-        nx.draw_networkx_edges(G, pos, edgelist=[(0, 1)], ax=ax2, edge_color=TEAL, width=4.5)
-        cols = [TEAL if i in (0, 1) else GREY_P for i in range(6)]
-        nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=cols, edgecolors=INK, linewidths=1.8, node_size=750)
-        nx.draw_networkx_labels(G, pos, ax=ax2, font_size=9.5, font_weight='bold', font_color=INK)
-        ax2.set_title("Algorithm 2: Randomized Muffliato\n" + r"1 random edge $\{v_t, w_t\}$ averages $(x_v + x_w)/2$" + "\nAsynchronous, straggler-resilient!",
-                      fontsize=9.5, fontweight='bold', color=TEAL)
-        ax2.set_xlim(-1.4, 1.4); ax2.set_ylim(-1.35, 1.35); ax2.axis('off')
+        # Left column: Matrix diffusion evolution W^0 -> W^3 -> W^18
+        mats = [(W0, "t = 0 (Secret localized)"), (W3, "t = 3 (Diffusing)"), (W18, "t = 18 (Mixed ≈ 1/n)")]
+        for idx, (M, title) in enumerate(mats):
+            y0 = 0.68 - idx * 0.31
+            axm = fig.add_axes([0.04, y0, 0.24, 0.25])
+            axm.imshow(M, cmap="Blues", vmin=0, vmax=0.75, aspect="auto")
+            axm.set_title(title, fontsize=8.3, fontweight="bold", color=BLUE_D if idx < 2 else TEAL, pad=3)
+            axm.set_xticks([])
+            axm.set_yticks([])
+            for r in range(n):
+                for c in range(n):
+                    val = M[r, c]
+                    if val >= 0.08:
+                        axm.text(c, r, f"{val:.2f}", ha="center", va="center", fontsize=6.2,
+                                 color="white" if val > 0.42 else INK, fontweight="bold")
 
+        # Arrow annotation between matrices and right panel
+        ax_lbl = fig.add_axes([0.03, 0.01, 0.26, 0.05])
+        ax_lbl.axis("off")
+        ax_lbl.text(0.5, 0.5, r"Muffliato: $x^0 = x + \eta,\; x^{t+1} = W x^t$",
+                    ha="center", va="center", fontsize=8.3, fontweight="bold", color=INK)
+
+        # Right side
+        if step == 1:
+            # Visual intuition of 6-node path diffusion
+            axr = fig.add_axes([0.33, 0.14, 0.64, 0.76])
+            x_idx = np.arange(n)
+            w_bar = 0.26
+            axr.bar(x_idx - w_bar, W0[0], width=w_bar, color=CORAL, alpha=0.85, label="t = 0 (all signal at u=0)")
+            axr.bar(x_idx, W3[0], width=w_bar, color=BLUE, alpha=0.85, label="t = 3 (partial dilution)")
+            axr.bar(x_idx + w_bar, W18[0], width=w_bar, color=TEAL, alpha=0.90, label="t = 18 (uniform 1/n = 0.17)")
+            axr.axhline(1 / n, color=TEAL, ls="--", lw=1.4, alpha=0.7)
+            axr.set_xticks(x_idx)
+            axr.set_xticklabels([f"Node {i}\n(u)" if i == 0 else (f"Node {i}\n(v)" if i == 5 else f"Node {i}") for i in range(n)],
+                                fontsize=8.5, fontweight="bold")
+            axr.set_ylabel("Weight of Source u's Secret", fontsize=9.2, fontweight="bold", color=INK)
+            axr.set_title("Inside the Black Box: Signal Dilutes to 1/n While Noise Piles Up",
+                          fontsize=10.2, fontweight="bold", color=INK, pad=8)
+            axr.set_ylim(0, 1.08)
+            axr.grid(True, axis="y", ls=":", alpha=0.4)
+            axr.legend(loc="upper right", frameon=True, facecolor=PAPER, edgecolor=GREY_P, fontsize=8.5)
+
+        else:
+            # Top-right: Theorem 1 equation box
+            ax_eq = fig.add_axes([0.32, 0.66, 0.65, 0.29])
+            ax_eq.axis("off")
+            ax_eq.set_xlim(0, 10)
+            ax_eq.set_ylim(0, 4)
+            ax_eq.add_patch(mpatches.FancyBboxPatch((0.1, 0.2), 9.8, 3.6,
+                                                    boxstyle="round,pad=0.1", fc=WASH, ec=BLUE, lw=1.6))
+            ax_eq.text(5.0, 3.15, "Theorem 1 (Eq. 6) · Pairwise Privacy Loss Over Arbitrary Gossip W_{0:t}",
+                       ha="center", va="center", fontsize=9.3, fontweight="bold", color=BLUE_D)
+            ax_eq.text(5.0, 1.45,
+                       r"$\varepsilon_{u \to v}^T(\alpha) \;=\; \frac{\alpha \Delta^2}{2 \sigma^2} \sum_{w \in \mathcal{N}(v)} \sum_{t \in \mathcal{P}_{\{v,w\}}^T} \frac{(W_{0:t})_{u,w}^2}{\|(W_{0:t})_w\|_2^2}$",
+                       ha="center", va="center", fontsize=12.5, fontweight="bold", color=INK)
+
+            # Middle-right: SNR bar chart for relay w
+            y_bar = 0.28 if step == 3 else 0.14
+            h_bar = 0.33 if step == 3 else 0.45
+            ax_snr = fig.add_axes([0.38, y_bar, 0.56, h_bar])
+            col_w = W3[:, 2] ** 2
+            bar_cols = [BLUE if i == 0 else AMBER for i in range(n)]
+            ax_snr.bar(np.arange(n), col_w, color=bar_cols, edgecolor=INK, lw=0.8)
+            ax_snr.set_xticks(np.arange(n))
+            ax_snr.set_xticklabels([f"u (Signal)" if i == 0 else f"k={i}" for i in range(n)], fontsize=8.2, fontweight="bold")
+            ax_snr.set_ylabel("Squared Weight", fontsize=8.5, fontweight="bold")
+            ax_snr.set_title("One Term at Relay w:  Blue = u's Signal  /  All Bars = Accumulated Noise Variance",
+                             fontsize=8.6, fontweight="bold", color=INK, pad=4)
+            ax_snr.grid(True, axis="y", ls=":", alpha=0.35)
+
+            if step >= 3:
+                # Bottom-right: Eq. 7 Mean Privacy Loss banner
+                ax_m = fig.add_axes([0.32, 0.03, 0.65, 0.19])
+                ax_m.axis("off")
+                ax_m.set_xlim(0, 10)
+                ax_m.set_ylim(0, 3)
+                ax_m.add_patch(mpatches.FancyBboxPatch((0.1, 0.15), 9.8, 2.7,
+                                                       boxstyle="round,pad=0.08", fc="#E6F5F3", ec=TEAL, lw=1.8))
+                ax_m.text(5.0, 1.55,
+                          r"Mean Loss (Eq. 7):   $\bar{\varepsilon}_v \;=\; \frac{\alpha \Delta^2 T_v}{2 n \sigma^2}$   $\Longrightarrow$   Factor $n / T_v$ amplification over LDP!",
+                          ha="center", va="center", fontsize=10.2, fontweight="bold", color=TEAL)
+
+        save_fig(fig, f"s05_thm1_{step}")
+
+
+# =========================================================================
+# S07 : Spectral Gap & Order-2 Chebyshev Acceleration (3 progressive clicks)
+# =========================================================================
+def build_s07_cheb():
+    # Real 24-node Ring simulation: standard gossip vs Chebyshev
+    n = 24
+    W = np.zeros((n, n))
+    for i in range(n):
+        W[i, i] = 0.5
+        W[i, (i - 1) % n] = 0.25
+        W[i, (i + 1) % n] = 0.25
+    eigvals = np.sort(np.abs(np.linalg.eigvalsh(W)))
+    lam2 = eigvals[-2]
+    lam_w = 1.0 - lam2
+    gamma = 2.0 * (1.0 - np.sqrt(lam_w * (1.0 - lam_w / 4.0))) / ((1.0 - lam_w / 2.0) ** 2)
+
+    x0 = np.zeros(n)
+    x0[0] = 1.0
+    target = np.ones(n) / n
+    T = 60
+
+    err_std = []
+    x = x0.copy()
+    for _ in range(T):
+        err_std.append(np.linalg.norm(x - target))
+        x = W @ x
+
+    err_cheb = []
+    x_prev = x0.copy()
+    x_curr = W @ x0
+    err_cheb.append(np.linalg.norm(x_prev - target))
+    for _ in range(1, T):
+        err_cheb.append(np.linalg.norm(x_curr - target))
+        x_next = gamma * (W @ x_curr) + (1.0 - gamma) * x_prev
+        x_prev, x_curr = x_curr, x_next
+
+    ts = np.arange(T)
+
+    for step in (1, 2, 3):
+        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+
+        # Left panel: Spectral Gap & Relaxation Time
+        ax1 = fig.add_axes([0.075, 0.14, 0.40, 0.76])
+        t_curve = np.linspace(0, 40, 200)
+        ax1.plot(t_curve, np.exp(-0.04 * t_curve), color=CORAL, lw=2.8, label=r"Ring: $\lambda_W = \Theta(1/n^2)$ (slow)")
+        ax1.plot(t_curve, np.exp(-0.18 * t_curve), color=AMBER, lw=2.6, label=r"2D Torus: $\lambda_W = \Theta(1/n)$")
+        ax1.plot(t_curve, np.exp(-0.65 * t_curve), color=TEAL, lw=2.8, label=r"Expander: $\lambda_W = \Theta(1)$ (fast!)")
+        ax1.set_yscale("log")
+        ax1.set_ylim(1e-4, 1.3)
+        ax1.set_xlim(0, 40)
+        ax1.set_xlabel("Gossip Rounds t", fontsize=9.2, fontweight="bold", color=INK)
+        ax1.set_ylabel(r"Mixing Error $(1 - \lambda_W)^t$", fontsize=9.2, fontweight="bold", color=INK)
+        ax1.set_title(r"Spectral Gap $\lambda_W = 1 - |\lambda_2|$ Governs Mixing",
+                      fontsize=9.8, fontweight="bold", color=INK, pad=8)
+        ax1.grid(True, which="both", ls=":", alpha=0.4)
+        ax1.legend(loc="lower left", frameon=True, facecolor=PAPER, edgecolor=GREY_P, fontsize=8.0)
+
+        ax1.text(28.5, 0.045, r"$t_{\mathrm{rel}} = 1 / \lambda_W$" + "\n(Corollary 1:\nrandom-walk time)",
+                 fontsize=8.2, fontweight="bold", color=BLUE_D, ha="center",
+                 bbox=dict(boxstyle="round,pad=0.35", fc=BLUE_P, ec=BLUE, lw=1.1))
+
+        # Right panel: Chebyshev recursion + Convergence race
         if step >= 2:
-            fig.text(0.50, 0.14, r"Hidden Matrix Under the Hood:  $W^{(t)} = I - \frac{1}{2}(e_{v_t}-e_{w_t})(e_{v_t}-e_{w_t})^\top \;\Rightarrow\; \mathbb{E}[W^{(t)}] = W,\; p_{u,v} = \frac{2W_{u,v}}{n}$",
-                     ha='center', fontsize=9.8, fontweight='bold', color=INK,
-                     bbox=dict(boxstyle="round,pad=0.35", fc=WASH, ec=BLUE, lw=1.3))
+            ax_eq = fig.add_axes([0.52, 0.62, 0.45, 0.31])
+            ax_eq.axis("off")
+            ax_eq.set_xlim(0, 10)
+            ax_eq.set_ylim(0, 4)
+            ax_eq.add_patch(mpatches.FancyBboxPatch((0.1, 0.15), 9.8, 3.7,
+                                                    boxstyle="round,pad=0.1", fc="#F3EFFA", ec=VIOLET, lw=1.6))
+            ax_eq.text(5.0, 3.20, "Order-2 Chebyshev Gossip (Algorithm 1)",
+                       ha="center", va="center", fontsize=9.4, fontweight="bold", color=VIOLET)
+            ax_eq.text(5.0, 1.95,
+                       r"$x^{t+1} \;=\; \gamma\, W x^t \;+\; (1 - \gamma)\, x^{t-1}, \quad \gamma(\lambda_W) \in (1, 2)$",
+                       ha="center", va="center", fontsize=10.2, fontweight="bold", color=INK)
+            ax_eq.text(5.0, 0.72,
+                       "Deterministic post-processing → Theorem 1 privacy preserved! (Proof: Annex A2)",
+                       ha="center", va="center", fontsize=7.8, fontweight="bold", color=TEAL)
+
         if step >= 3:
-            fig.text(0.50, 0.03, r"Theorem 3 & Remark 1: Removes degree $d$, degrades $\sqrt{\lambda_W} \to \lambda_W$ (recoverable via continuized Nesterov!)",
-                     ha='center', fontsize=9.5, fontweight='bold', color=VIOLET)
+            ax2 = fig.add_axes([0.58, 0.13, 0.38, 0.42])
+            ax2.plot(ts, err_std, color=CORAL, lw=2.5, label=r"Standard: $e^{-t\lambda_W}$")
+            ax2.plot(ts, err_cheb, color=TEAL, lw=2.8, label=r"Chebyshev: $2 e^{-t\sqrt{2\lambda_W}}$")
+            ax2.set_yscale("log")
+            ax2.set_ylim(1e-3, 1.2)
+            ax2.set_xlim(0, T - 1)
+            ax2.set_xlabel("Rounds t (24-Node Ring)", fontsize=8.8, fontweight="bold")
+            ax2.set_ylabel("Consensus Error", fontsize=8.8, fontweight="bold")
+            ax2.set_title(r"Theorem 2: $T^{\mathrm{stop}} = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$ Speedup",
+                          fontsize=9.3, fontweight="bold", color=INK, pad=4)
+            ax2.grid(True, which="both", ls=":", alpha=0.4)
+            ax2.legend(loc="lower left", frameon=True, facecolor=PAPER, edgecolor=GREY_P, fontsize=7.8)
+            ax2.annotate(r"$\mathcal{O}(n^2) \to \mathcal{O}(n)$!", xy=(26, err_cheb[26]), xytext=(33, 0.08),
+                         arrowprops=dict(arrowstyle="->", color=TEAL, lw=1.6),
+                         fontsize=8.5, fontweight="bold", color=TEAL)
 
-        plt.tight_layout(rect=[0, 0.22, 1, 1])
-        save_fig(fig, f"s13_sync_vs_rand_{step}")
+        save_fig(fig, f"s07_cheb_{step}")
+
 
 # =========================================================================
-# S14 : Topology Catalog — 4 Graph Families & Their Properties (4 clicks!)
+# S08 : Which Graphs Win? 4 Topologies, Table 1 & Dynamic Expanders (3 clicks)
 # =========================================================================
-def build_s14_topos():
-    # Card bounding boxes: [left, bottom, width, height] in figure coords
+def build_s08_topo():
+    # Build 4 small graphs for Step 1
+    G_ring = nx.cycle_graph(10)
+    pos_ring = nx.circular_layout(G_ring)
+
+    G_torus = nx.grid_2d_graph(4, 4, periodic=True)
+    pos_torus = {(i, j): (i, j) for i in range(4) for j in range(4)}
+
+    G_clique = nx.complete_graph(8)
+    pos_clique = nx.circular_layout(G_clique)
+
+    G_exp = nx.hypercube_graph(4)
+    pos_exp = {nd: np.array([nd[0] * 2 + nd[2] * 0.72 - nd[3] * 0.36,
+                             nd[1] * 2 + nd[2] * 0.72 + nd[3] * 0.36]) for nd in G_exp.nodes()}
+
     cards = [
-        (0.015, 0.52, 0.475, 0.45),  # 1: Ring (Top-Left)
-        (0.510, 0.52, 0.475, 0.45),  # 2: 2D Torus (Top-Right)
-        (0.015, 0.03, 0.475, 0.45),  # 3: Complete (Bottom-Left)
-        (0.510, 0.03, 0.475, 0.45),  # 4: Expander (Bottom-Right)
+        ("1. Ring (C=1)", CORAL, G_ring, pos_ring, "d = 2\nλ_W = Θ(1/n²)\nLDP floor (1/n)"),
+        ("2. 2D Torus (C=2)", AMBER, G_torus, pos_torus, "d = 4\nλ_W = Θ(1/n)\n" + r"Algo 1: $1/n^{1.5}$"),
+        ("3. Complete Clique", GREY, G_clique, pos_clique, "d = n - 1\nλ_W = 1\nDoesn't scale"),
+        ("4. Expanders", TEAL, G_exp, pos_exp, "d = O(log n)\nλ_W = Θ(1)\nCentral DP (1/n²)!"),
     ]
 
-    for step in (1, 2, 3, 4):
+    for step in (1, 2, 3):
         fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
 
-        # Helper to draw card frame + right-hand property text
-        def draw_card_frame(idx, title, border_col, bg_col, lines, verdict, verdict_col):
-            x0, y0, cw, ch = cards[idx]
-            axc = fig.add_axes([x0, y0, cw, ch]); axc.axis("off")
-            axc.add_patch(mpatches.FancyBboxPatch((0.0, 0.0), 1.0, 1.0,
-                          boxstyle="round,pad=0,rounding_size=0.04",
-                          fc=bg_col, ec=border_col, lw=1.6, transform=axc.transAxes))
-            axc.text(0.04, 0.88, title, fontsize=9.8, fontweight="bold", color=border_col,
-                     va="center", transform=axc.transAxes)
-            ys = [0.68, 0.51, 0.34]
-            for yy, txt in zip(ys, lines):
-                axc.text(0.44, yy, txt, fontsize=8.6, color=INK, va="center", transform=axc.transAxes)
-            axc.text(0.44, 0.14, verdict, fontsize=8.6, fontweight="bold", color=verdict_col,
-                     va="center", transform=axc.transAxes)
-            return x0, y0, cw, ch
-
-        # --- Card 1: Ring (1-Torus, C=1) ---
-        x0, y0, cw, ch = draw_card_frame(
-            0, "1. Ring (1-Torus, C = 1)", CORAL, "#FFFFFF",
-            [r"Degree: $d = 2$",
-             r"Spectral gap: $\lambda_W = \Theta(1/n^2)$",
-             r"Algo 1 & 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n\varepsilon})$"],
-            "LDP floor (mixing too slow)", CORAL
-        )
-        axg1 = fig.add_axes([x0 + 0.015, y0 + 0.03, cw * 0.38, ch * 0.72])
-        G1 = nx.cycle_graph(12)
-        pos1 = nx.circular_layout(G1)
-        nx.draw_networkx_edges(G1, pos1, ax=axg1, edge_color=CORAL, width=2.0)
-        nx.draw_networkx_nodes(G1, pos1, ax=axg1, node_color=CORAL, edgecolors=INK, linewidths=1.0, node_size=95)
-        axg1.set_xlim(-1.25, 1.25); axg1.set_ylim(-1.25, 1.25); axg1.axis("off")
-
-        # --- Card 2: 2D Torus (C=2, Donut) ---
-        if step >= 2:
-            x0, y0, cw, ch = draw_card_frame(
-                1, "2. 2D Torus (C = 2, Donut)", AMBER, "#FFFFFF",
-                [r"Degree: $d = 4$ (periodic grid)",
-                 r"Spectral gap: $\lambda_W = \Theta(1/n)$",
-                 r"Algo 1: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^{1.5}\varepsilon})$  |  Algo 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n\varepsilon})$"],
-                "More paths, still sub-optimal", AMBER
-            )
-            axg2 = fig.add_axes([x0 + 0.005, y0 + 0.01, cw * 0.41, ch * 0.78], projection="3d")
-            u = np.linspace(0, 2 * np.pi, 28)
-            v = np.linspace(0, 2 * np.pi, 18)
-            U, V = np.meshgrid(u, v)
-            R, r = 1.0, 0.42
-            X = (R + r * np.cos(V)) * np.cos(U)
-            Y = (R + r * np.cos(V)) * np.sin(U)
-            Z = r * np.sin(V)
-            axg2.plot_surface(X, Y, Z, color=AMBER, alpha=0.22, edgecolor=AMBER, lw=0.45, rstride=2, cstride=2)
-            axg2.view_init(elev=30, azim=35)
-            axg2.set_xlim(-1.35, 1.35); axg2.set_ylim(-1.35, 1.35); axg2.set_zlim(-0.9, 0.9)
-            axg2.set_facecolor((0, 0, 0, 0)); axg2.axis("off")
-
-        # --- Card 3: Complete Graph (Clique) ---
-        if step >= 3:
-            x0, y0, cw, ch = draw_card_frame(
-                2, "3. Complete Graph (Clique)", GREY, "#FFFFFF",
-                [r"Degree: $d = n - 1$",
-                 r"Spectral gap: $\lambda_W = 1$ (instant)",
-                 r"Algo 1: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n\varepsilon})$  |  Algo 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2\varepsilon})$"],
-                "Fast, but unscalable O(n) degree", GREY
-            )
-            axg3 = fig.add_axes([x0 + 0.015, y0 + 0.03, cw * 0.38, ch * 0.72])
-            G3 = nx.complete_graph(8)
-            pos3 = nx.circular_layout(G3)
-            nx.draw_networkx_edges(G3, pos3, ax=axg3, edge_color=GREY_L, width=1.1, alpha=0.75)
-            nx.draw_networkx_nodes(G3, pos3, ax=axg3, node_color=GREY, edgecolors=INK, linewidths=1.0, node_size=110)
-            axg3.set_xlim(-1.25, 1.25); axg3.set_ylim(-1.25, 1.25); axg3.axis("off")
-
-        # --- Card 4: Expanders (Exponential Graph & Hypercube) ---
-        if step >= 4:
-            x0, y0, cw, ch = draw_card_frame(
-                3, "4. Expanders (Exp. Graph / Hypercube)", TEAL, "#EBF7F5",
-                [r"Degree: $d = O(\log n)$ (e.g. $i \pm 2^k$)",
-                 r"Spectral gap: $\lambda_W = \Theta(1)$ (or $2/\log n$)",
-                 r"Algo 1 & 2: $\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2\varepsilon})$"],
-                "Matches Central DP & scalable!", TEAL
-            )
-            axg4 = fig.add_axes([x0 + 0.015, y0 + 0.03, cw * 0.38, ch * 0.72])
-            G4 = nx.Graph(); G4.add_nodes_from(range(16))
-            for i in range(16):
-                for k in range(4):
-                    G4.add_edge(i, (i + (1 << k)) % 16)
-            pos4 = nx.circular_layout(G4)
-            nx.draw_networkx_edges(G4, pos4, ax=axg4, edge_color=TEAL, width=1.1, alpha=0.65)
-            nx.draw_networkx_nodes(G4, pos4, ax=axg4, node_color=BLUE, edgecolors=INK, linewidths=0.9, node_size=85)
-            axg4.set_xlim(-1.25, 1.25); axg4.set_ylim(-1.25, 1.25); axg4.axis("off")
-
-        save_fig(fig, f"s14_topos_{step}")
-
-# =========================================================================
-# S15 : Table 1 + Privacy-Utility-Scalability Sweet Spot (2 clicks)
-# =========================================================================
-def build_s15_table1_topos():
-    for step in (1, 2):
-        fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
         if step == 1:
-            ax = fig.add_subplot(111); ax.axis('off')
-            cols = ["Topology", "Algo 1 (Sync + Cheb)", "Algo 2 (Randomized)", "Regime"]
+            # Full-height 4 topology cards
+            for idx, (title, col, Gx, posx, desc) in enumerate(cards):
+                x0 = 0.025 + idx * 0.242
+                axc = fig.add_axes([x0, 0.08, 0.225, 0.84])
+                axc.axis("off")
+                bg = "#E6F5F3" if idx == 3 else "#FFFFFF"
+                axc.add_patch(mpatches.FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.05",
+                                                      fc=bg, ec=col, lw=2.0 if idx == 3 else 1.4,
+                                                      transform=axc.transAxes))
+                axc.text(0.5, 0.91, title, ha="center", va="center", fontsize=9.6, fontweight="bold",
+                         color=col, transform=axc.transAxes)
+                axc.text(0.5, 0.16, desc, ha="center", va="center", fontsize=8.6, fontweight="bold",
+                         color=INK, linespacing=1.35, transform=axc.transAxes)
+
+                axg = fig.add_axes([x0 + 0.02, 0.35, 0.185, 0.43])
+                nx.draw_networkx_edges(Gx, posx, ax=axg, edge_color=col, width=1.1, alpha=0.55)
+                nx.draw_networkx_nodes(Gx, posx, ax=axg, node_color=col, edgecolors=INK, linewidths=0.7, node_size=65)
+                axg.axis("off")
+
+        else:
+            # Left: Compact Table 1
+            y_bot = 0.23 if step == 3 else 0.08
+            h_pan = 0.72 if step == 3 else 0.84
+            ax_t = fig.add_axes([0.02, y_bot, 0.54, h_pan])
+            ax_t.axis("off")
+            cols = ["Topology", "Algo 1 (Sync)", "Algo 2 (Rand)"]
             rows = [
-                ["Arbitrary Graph", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2 d}{n^2 \varepsilon \sqrt{\lambda_W}})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon \lambda_W})$", "Topology-dependent"],
-                ["Expander", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", "Matches Central DP!"],
-                ["C-Torus (dim C)", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2 C}{n^{2 - 1/C} \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^{2 - 2/C} \varepsilon})$", "Interpolates LDP → Central"],
-                ["Complete (Clique)", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n^2 \varepsilon})$", "High comm cost (d=n-1)"],
-                ["Ring (C = 1)", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n \varepsilon})$", r"$\tilde{\mathcal{O}}(\frac{\alpha\Delta^2}{n \varepsilon})$*", "LDP Floor (*C=1 fallback)"]
+                ["Arbitrary", r"$\tilde{\mathcal{O}}(\frac{d}{n^2\sqrt{\lambda_W}})$", r"$\tilde{\mathcal{O}}(\frac{1}{n^2\lambda_W})$"],
+                ["Expander", r"$\tilde{\mathcal{O}}(1/n^2)$", r"$\tilde{\mathcal{O}}(1/n^2)$"],
+                ["2D Torus", r"$\tilde{\mathcal{O}}(1/n^{1.5})$", r"$\tilde{\mathcal{O}}(1/n)$"],
+                ["Complete", r"$\tilde{\mathcal{O}}(1/n)$", r"$\tilde{\mathcal{O}}(1/n^2)$"],
+                ["Ring (C=1)", r"$\tilde{\mathcal{O}}(1/n)$", r"$\tilde{\mathcal{O}}(1/n)$*"],
             ]
-            tbl = ax.table(cellText=rows, colLabels=cols, loc='center', cellLoc='center', colColours=[BLUE_P]*4)
-            tbl.auto_set_font_size(False); tbl.set_fontsize(10); tbl.scale(1.0, 2.3)
+            tbl = ax_t.table(cellText=rows, colLabels=cols, loc="center", cellLoc="center",
+                             colColours=[BLUE_P] * 3, colWidths=[0.30, 0.35, 0.35])
+            tbl.auto_set_font_size(False)
+            tbl.set_fontsize(8.8)
+            tbl.scale(1.0, 2.05 if step == 3 else 2.35)
             for (r, c), cell in tbl.get_celld().items():
                 cell.set_edgecolor(GREY_L)
-                if r == 0: cell.set_text_props(weight='bold', color=BLUE_D)
-                if r == 2: cell.set_facecolor("#E6F5F3")
-            ax.set_title("Table 1 (Muffliato, NeurIPS 2022) — Utility under Fixed Mean Privacy Loss", fontsize=11.5, fontweight='bold', color=INK, pad=6)
+                if r == 0:
+                    cell.set_text_props(weight="bold", color=BLUE_D)
+                if r == 2:
+                    cell.set_facecolor("#E6F5F3")
+                    cell.set_text_props(weight="bold", color=TEAL)
+            ax_t.set_title("Table 1 · Error Scaling (× αΔ²/ε)", fontsize=9.8, fontweight="bold", color=INK, pad=4)
 
-        else:
-            ax = fig.add_subplot(111)
+            # Right: Sweet Spot Scatter
+            ax_s = fig.add_axes([0.63, y_bot + 0.14 if step == 3 else y_bot + 0.08, 0.35, h_pan - (0.20 if step == 3 else 0.14)])
             topos = [
-                ("Ring (1-Torus)", 2, 1.0, CORAL, 2.2, 0.02, "left"),
-                ("2D Torus (C=2)", 4, 1.5, AMBER, 2.2, -0.01, "left"),
-                ("Expander / Exp. Graph / Hypercube", 10, 1.95, TEAL, 2.6, -0.02, "left"),
-                ("Complete (Clique)", 50, 2.0, GREY_L, -1.8, -0.15, "right"),
+                ("Ring", 2, 1.0, CORAL, 2.2, 0.03, "left"),
+                ("2D Torus", 4, 1.5, AMBER, 2.2, 0.0, "left"),
+                ("Expanders\n(SWEET SPOT)", 10, 1.96, TEAL, 3.0, -0.08, "left"),
+                ("Clique", 50, 2.0, GREY, -2.0, -0.18, "right"),
             ]
             for name, d, exp, col, dx, dy, ha in topos:
-                ax.scatter([d], [exp], s=300, color=col, edgecolors=INK, lw=1.5, zorder=5)
-                ax.text(d + dx, exp + dy, name, ha=ha, va='center', fontweight='bold', fontsize=9.5, color=col)
-            ax.add_patch(mpatches.FancyBboxPatch((7.5, 1.80), 27.0, 0.28, boxstyle="round,pad=0.04", ec=TEAL, fc=TEAL, alpha=0.09, lw=2, ls="--"))
-            ax.text(21.0, 2.15, r"SWEET SPOT: Big $\sqrt{\lambda_W} / d$", color=TEAL, fontweight='bold', fontsize=9.5, ha='center')
-            ax.axhline(2.0, color=TEAL, ls=":", alpha=0.6); ax.axhline(1.0, color=CORAL, ls=":", alpha=0.6)
-            ax.set_xlim(0, 56); ax.set_ylim(0.82, 2.28)
-            ax.set_xlabel("Node Degree $d$ (Scalability Cost)", fontsize=10, fontweight='bold')
-            ax.set_ylabel(r"Amplification Exponent $\beta$ (Error $\sim 1/n^\beta$)", fontsize=10, fontweight='bold')
-            ax.set_title("Privacy, Utility & Scalability Are Compatible!", fontsize=11.5, fontweight='bold', color=INK)
-            ax.grid(True, ls=":", alpha=0.4)
+                ax_s.scatter([d], [exp], s=210, color=col, edgecolors=INK, lw=1.3, zorder=5)
+                ax_s.text(d + dx, exp + dy, name, ha=ha, va="center", fontweight="bold", fontsize=8.3, color=col)
+            ax_s.axhline(2.0, color=TEAL, ls=":", alpha=0.6)
+            ax_s.axhline(1.0, color=CORAL, ls=":", alpha=0.6)
+            ax_s.set_xlim(0, 56)
+            ax_s.set_ylim(0.82, 2.22)
+            ax_s.set_xlabel("Degree d (Comm. Cost)", fontsize=8.8, fontweight="bold")
+            ax_s.set_ylabel(r"Exponent $\beta$ ($1/n^\beta$)", fontsize=8.8, fontweight="bold")
+            ax_s.set_title(r"Sweet Spot: Large $\sqrt{\lambda_W}/d$", fontsize=9.5, fontweight="bold", color=INK, pad=5)
+            ax_s.grid(True, ls=":", alpha=0.4)
 
-        plt.tight_layout()
-        save_fig(fig, f"s15_table1_topos_{step}")
+            if step >= 3:
+                # Bottom banner: Dynamic Erdős-Rényi fix for static direct neighbors
+                ax_b = fig.add_axes([0.02, 0.03, 0.96, 0.17])
+                ax_b.axis("off")
+                ax_b.set_xlim(-0.15, 10.15)
+                ax_b.set_ylim(-0.15, 3.15)
+                ax_b.add_patch(mpatches.FancyBboxPatch((0.08, 0.18), 9.84, 2.64,
+                                                       boxstyle="round,pad=0.08", fc=BLUE_P, ec=BLUE, lw=1.6))
+                ax_b.text(5.0, 1.95,
+                          r"Theorem 4 (Fixing Static Direct Neighbors):  Resample $G_t \sim \mathcal{G}(n, q)$ via shared seed with $q = c\ln(n)/n$",
+                          ha="center", va="center", fontsize=9.3, fontweight="bold", color=BLUE_D)
+                ax_b.text(5.0, 0.85,
+                          "Prob q → direct neighbor (LDP)   |   Prob (1-q) → distant on an Expander (Central DP)   |   Live animation in Annex A3",
+                          ha="center", va="center", fontsize=8.4, fontweight="bold", color=INK)
 
-# =========================================================================
-# S17 : Muffliato-SGD (Algo 3) & Theorem 5/6 Bound (3 clicks)
-# =========================================================================
-def build_s17_dsgd():
-    for step in (1, 2, 3):
-        fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax.axis('off'); ax.set_xlim(0, 10); ax.set_ylim(0, 5)
+        save_fig(fig, f"s08_topo_{step}")
 
-        # Step 1: Objective + Variance assumptions
-        ax.add_patch(mpatches.FancyBboxPatch((0.2, 3.6), 9.6, 1.2, boxstyle="round,pad=0.1", fc=WASH, ec=BLUE, lw=1.5))
-        ax.text(5.0, 4.45, r"Decentralized Optimization:  $\min_{\theta \in \mathbb{R}^D} \phi(\theta) = \frac{1}{n}\sum_{v=1}^n \phi_v(\theta)$  ($\mu$-strongly convex, $L$-smooth, $\kappa = L/\mu$)",
-                ha='center', fontsize=10.5, fontweight='bold', color=BLUE_D)
-        ax.text(5.0, 3.92, r"Client Heterogeneity (Drift): $\|\nabla\phi_v(\theta^\star)\|^2 \leq \zeta_v^2$     |     SGD Noise: $\mathbb{E}\|\nabla\ell_v(\theta^\star, x_v)\|^2 \leq \rho_v^2$",
-                ha='center', fontsize=9.8, color=INK)
-
-        if step >= 2:
-            # MSDA-inspired Alternation Diagram
-            boxes = [
-                (0.4, 2.0, 2.6, 1.0, BLUE_P, BLUE, "1. Local SGD Step\n" + r"$\hat{\theta}_v^t = \theta_v^t - \nu\nabla\ell_v$"),
-                (3.7, 2.0, 2.6, 1.0, "#FEF3C7", AMBER, "2. Local Noise\n" + r"$+\, \mathcal{N}(0, \nu^2\sigma^2 I_D)$"),
-                (7.0, 2.0, 2.6, 1.0, "#E6F5F3", TEAL, "3. K Gossip Rounds\nChebyshev (Algo 1)")
-            ]
-            for x, y, w, h, fc, ec, txt in boxes:
-                ax.add_patch(mpatches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08", fc=fc, ec=ec, lw=1.8))
-                ax.text(x + w/2, y + h/2, txt, ha='center', va='center', fontsize=9.5, fontweight='bold', color=INK)
-            ax.annotate("", xy=(3.65, 2.5), xytext=(3.05, 2.5), arrowprops=dict(arrowstyle="->", color=INK, lw=2.2))
-            ax.annotate("", xy=(6.95, 2.5), xytext=(6.35, 2.5), arrowprops=dict(arrowstyle="->", color=INK, lw=2.2))
-            ax.text(5.0, 1.68, "Alternating K gossip steps per gradient reduces total leaked gradients!", ha='center', fontsize=9, fontweight='bold', color=GREY)
-
-        if step >= 3:
-            ax.add_patch(mpatches.FancyBboxPatch((0.2, 0.15), 9.6, 1.30, boxstyle="round,pad=0.1", fc="#F3EFFA", ec=VIOLET, lw=1.8))
-            ax.text(5.0, 1.15, r"Theorem 5 & 6: Utility under Mean Privacy Loss $\bar{\varepsilon}_v \leq \varepsilon$", ha='center', fontsize=10, fontweight='bold', color=VIOLET)
-            ax.text(5.0, 0.58, r"$\mathbb{E}[\phi(\tilde{\theta}_{\mathrm{out}}) - \phi(\theta^\star)] \;\leq\; \tilde{\mathcal{O}}\left(\frac{\alpha D \Delta_\phi^2}{\mu n^2 \varepsilon}\cdot\frac{d}{\sqrt{\lambda_W}} \;[\mathrm{Privacy:\ }1/n^2] \;+\; \frac{\bar{\rho}^2}{n L} \;[\mathrm{SGD\ Noise}]\right)$",
-                    ha='center', fontsize=11.5, color=INK)
-
-        plt.tight_layout()
-        save_fig(fig, f"s17_dsgd_{step}")
 
 # =========================================================================
-# S18 : Experiments I — Synthetic Graphs Gallery + Real code_fig1a (2 clicks)
+# S09 : Experiments I — Synthetic Graphs Gallery + Real code_fig1a (2 clicks)
 # =========================================================================
-def build_s18_exp_syn():
-    import matplotlib.image as mpimg
+def build_s09_exp_syn():
     img_1a = mpimg.imread(ROOT / "assets/paper_figs/code_fig1a.png")
 
-    # Pre-build deterministic small visual examples of the 4 Experiment 1 graphs
-    # 1. Exponential (Hypercube Q4, n=16)
     G_hc = nx.hypercube_graph(4)
-    pos_hc = {nd: np.array([nd[0]*2 + nd[2]*0.75 - nd[3]*0.38, nd[1]*2 + nd[2]*0.75 + nd[3]*0.38]) for nd in G_hc.nodes()}
-    # 2. Erdős-Rényi (n=20)
+    pos_hc = {nd: np.array([nd[0] * 2 + nd[2] * 0.75 - nd[3] * 0.38,
+                            nd[1] * 2 + nd[2] * 0.75 + nd[3] * 0.38]) for nd in G_hc.nodes()}
     G_er = nx.gnp_random_graph(20, 0.24, seed=7)
     pos_er = nx.spring_layout(G_er, seed=7)
-    # 3. Random Geometric Graph (n=40 in unit square, radius=0.28)
     rng = np.random.default_rng(42)
     pos_geo = {i: (rng.random(), rng.random()) for i in range(40)}
     G_geo = nx.random_geometric_graph(40, 0.28, pos=pos_geo)
-    # 4. 2D Grid (5x5)
     G_grd = nx.grid_2d_graph(5, 5)
     pos_grd = {nd: (nd[0], nd[1]) for nd in G_grd.nodes()}
 
     mini_boxes = [
-        (0.02, 0.51, 0.22, 0.43, "Exponential (Hypercube)", CORAL, G_hc, pos_hc, 55, 1.0),
-        (0.26, 0.51, 0.22, 0.43, "Erdős-Rényi G(n, q)", VIOLET, G_er, pos_er, 50, 0.85),
-        (0.02, 0.04, 0.22, 0.43, "Random Geometric (Radius r)", AMBER, G_geo, pos_geo, 32, 0.75),
-        (0.26, 0.04, 0.22, 0.43, "2D Grid (Lattice)", BLUE, G_grd, pos_grd, 42, 1.0),
+        (0.02, 0.51, 0.22, 0.43, "Exponential (Hypercube)", CORAL, G_hc, pos_hc, 52, 1.0),
+        (0.26, 0.51, 0.22, 0.43, "Erdős-Rényi G(n, q)", VIOLET, G_er, pos_er, 48, 0.85),
+        (0.02, 0.04, 0.22, 0.43, "Random Geometric (r)", AMBER, G_geo, pos_geo, 30, 0.75),
+        (0.26, 0.04, 0.22, 0.43, "2D Grid (Lattice)", BLUE, G_grd, pos_grd, 40, 1.0),
     ]
 
     for step in (1, 2):
         fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        # Left 2x2 graph examples
         for x0, y0, w, h, title, col, Gx, posx, nsz, ew in mini_boxes:
-            axf = fig.add_axes([x0, y0, w, h]); axf.axis("off")
+            axf = fig.add_axes([x0, y0, w, h])
+            axf.axis("off")
             axf.add_patch(mpatches.FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0,rounding_size=0.05",
                                                   fc="#FFFFFF", ec=GREY_P, lw=1.2, transform=axf.transAxes))
             axf.text(0.5, 0.90, title, ha="center", va="center", fontsize=8.0, fontweight="bold",
@@ -659,186 +482,234 @@ def build_s18_exp_syn():
             nx.draw_networkx_nodes(Gx, posx, ax=axg, node_color=col, edgecolors=INK, linewidths=0.6, node_size=nsz)
             axg.axis("off")
 
-        # Right: real Figure 1(a) reproduced from authors' muffliato.py
-        axr = fig.add_axes([0.50, 0.03, 0.48, 0.94]); axr.axis("off")
+        axr = fig.add_axes([0.50, 0.03, 0.48, 0.94])
+        axr.axis("off")
         if step >= 2:
             axr.imshow(img_1a)
         else:
-            axr.text(0.5, 0.5, "Next: Privacy Loss vs. Distance\nReproduced from muffliato.py",
-                     ha="center", va="center", fontsize=11.5, fontweight="bold", color=GREY_L,
+            axr.text(0.5, 0.5, "Next: Fig. 1(a) Privacy Loss vs. Distance\nReproduced live from muffliato.py (n = 1024)",
+                     ha="center", va="center", fontsize=10.8, fontweight="bold", color=GREY_L,
                      transform=axr.transAxes)
 
-        save_fig(fig, f"s18_exp_syn_{step}")
+        save_fig(fig, f"s09_exp_syn_{step}")
+
 
 # =========================================================================
-# S19 : Experiments II — Real Facebook Ego (figb.py) & UCI Housing (gd.py) (2 clicks)
+# S10 : Experiments II & Muffliato-SGD (Real Facebook + UCI Housing) (2 clicks)
 # =========================================================================
-def build_s19_exp_real():
-    import matplotlib.image as mpimg
+def build_s10_exp_real():
     img_1b = mpimg.imread(ROOT / "assets/paper_figs/code_fig1b.png")
     img_1c = mpimg.imread(ROOT / "assets/paper_figs/code_fig1c.png")
 
     for step in (1, 2):
         fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
-        ax1 = fig.add_axes([0.02, 0.03, 0.47, 0.94]); ax1.axis("off")
+
+        # Left: Facebook Ego SNAP (figb.py)
+        ax1 = fig.add_axes([0.015, 0.04, 0.46, 0.92])
+        ax1.axis("off")
         ax1.imshow(img_1b)
 
-        ax2 = fig.add_axes([0.51, 0.03, 0.47, 0.94]); ax2.axis("off")
+        # Right: Muffliato-SGD banner + UCI Housing (gd.py/private.py)
         if step >= 2:
+            ax_b = fig.add_axes([0.495, 0.77, 0.49, 0.19])
+            ax_b.axis("off")
+            ax_b.set_xlim(-0.18, 10.18)
+            ax_b.set_ylim(-0.15, 3.15)
+            ax_b.add_patch(mpatches.FancyBboxPatch((0.08, 0.15), 9.84, 2.70,
+                                                   boxstyle="round,pad=0.08", fc="#F3EFFA", ec=VIOLET, lw=1.5))
+            ax_b.text(5.0, 2.15, "Muffliato-SGD (Algo 3 · Thm 5–6): 1 Local Noisy SGD + K Chebyshev",
+                      ha="center", va="center", fontsize=8.3, fontweight="bold", color=VIOLET)
+            ax_b.text(5.0, 0.90,
+                      r"Excess Risk $\leq \tilde{\mathcal{O}}\!\left(\frac{\alpha D \Delta_\phi^2 d}{\mu n^2 \varepsilon \sqrt{\lambda_W}} + \frac{\bar{\rho}^2}{n L}\right)$  (Proof: Annex A4)",
+                      ha="center", va="center", fontsize=8.5, fontweight="bold", color=INK)
+
+            ax2 = fig.add_axes([0.495, 0.03, 0.49, 0.73])
+            ax2.axis("off")
             ax2.imshow(img_1c)
         else:
-            ax2.text(0.5, 0.5, "Next: UCI Housing\nDecentralized Logistic Regression\n(Reproduced from gd.py)",
-                     ha="center", va="center", fontsize=11.5, fontweight="bold", color=GREY_L,
+            ax2 = fig.add_axes([0.495, 0.04, 0.49, 0.92])
+            ax2.axis("off")
+            ax2.text(0.5, 0.5, "Next: Muffliato-SGD (Algo 3) & UCI Housing\nLive reproduction via gd.py + scikit-learn shims",
+                     ha="center", va="center", fontsize=10.5, fontweight="bold", color=GREY_L,
                      transform=ax2.transAxes)
 
-        save_fig(fig, f"s19_exp_real_{step}")
+        save_fig(fig, f"s10_exp_real_{step}")
+
 
 # =========================================================================
-# ANNEXES A1 - A5 (Full Mathematical Proofs & Deep Dives)
+# 5 COMPACT, ULTRA-HIGH-LEVEL ANNEXES (A1, A2, A4, A5; A3 is MP4 Movie)
 # =========================================================================
 def build_annexes():
-    # A1: Proof of Rényi -> KL & Markov Conversion
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    lines = [
-        ("1. Limit α → 1 recovers Kullback–Leibler (L'Hôpital's Rule):", BLUE_D, 11, True, 0.90),
-        (r"$\lim_{\alpha \to 1} \frac{\ln \int p(z)^\alpha q(z)^{1-\alpha}dz}{\alpha - 1} = \left.\frac{d}{d\alpha}\int p^\alpha q^{1-\alpha}dz\right|_{\alpha=1} = \int p(z)\ln\frac{p(z)}{q(z)}dz = D_{\mathrm{KL}}(P\|Q)$", INK, 10.5, False, 0.77),
-        ("2. Markov Inequality Conversion from (α, D_α)-RDP to (ε, δ)-DP (Mironov 2017):", TEAL, 11, True, 0.58),
-        (r"Let privacy loss $L(z) = \ln(p(z)/q(z))$.  By definition, $\mathbb{E}_{z\sim Q}[e^{(\alpha-1)L(z)}] = e^{(\alpha-1)D_\alpha}$.", INK, 10, False, 0.46),
-        (r"By Markov:  $\mathbb{P}(L(z) > \varepsilon') = \mathbb{P}\left(e^{(\alpha-1)L(z)} > e^{(\alpha-1)\varepsilon'}\right) \leq \frac{e^{(\alpha-1)D_\alpha}}{e^{(\alpha-1)\varepsilon'}} = e^{(\alpha-1)(D_\alpha - \varepsilon')} = \delta$", INK, 10.5, False, 0.31),
-        (r"Solving for $\varepsilon'$ gives:   $\varepsilon' = D_\alpha + \frac{\ln(1/\delta)}{\alpha - 1}$   $\Longrightarrow$   $\varepsilon^*(\delta) = \min_{\alpha > 1}\left(D_\alpha + \frac{\ln(1/\delta)}{\alpha - 1}\right)$", BLUE_D, 11.5, True, 0.13),
-    ]
-    for txt, col, sz, bld, y in lines:
-        ax.text(0.03, y, txt, fontsize=sz, color=col, fontweight='bold' if bld else 'normal', va='center')
-    save_fig(fig, "a01_rdp_markov")
+    # A1: Theorem 1 Proof Sketch + Corollary 1 Random Walks (2-panel)
+    fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
 
-    # A2: Proof of Chebyshev Critical Damping gamma(lambda_W)
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    lines = [
-        ("1. Minimax Polynomial Problem on Error Spectrum [-1+λ_W, 1-λ_W]:", BLUE_D, 11, True, 0.90),
-        (r"We seek degree-$t$ polynomial $P_t(W)$ preserving consensus ($P_t(1)=1$) minimizing $\max_{\lambda \in [-1+\lambda_W, 1-\lambda_W]} |P_t(\lambda)|$.", INK, 10, False, 0.78),
-        ("2. Second-Order Recursion & Characteristic Equation:", VIOLET, 11, True, 0.62),
-        (r"$P_{t+1}(\lambda) = \gamma \lambda P_t(\lambda) + (1 - \gamma) P_{t-1}(\lambda) \;\Longrightarrow\; r^2 - (\gamma\lambda)r - (1-\gamma) = 0$", INK, 11, False, 0.49),
-        ("3. Critical Damping Condition (Zero Discriminant at Spectrum Edge λ_max = 1 - λ_W):", TEAL, 11, True, 0.34),
-        (r"$\Delta(\lambda_{\max}) = \gamma^2(1-\lambda_W)^2 + 4(1-\gamma) = 0 \;\Longrightarrow\; \gamma = 2\frac{1 - \sqrt{\lambda_W(1-\lambda_W/4)}}{(1-\lambda_W/2)^2} \in (1, 2)$", BLUE_D, 11.5, True, 0.18),
-        (r"Resulting contraction rate: $|r| = \sqrt{\gamma - 1} \approx e^{-\sqrt{2\lambda_W}}$  (square-root speedup over $e^{-\lambda_W}$!)", INK, 10, False, 0.05),
+    ax1 = fig.add_axes([0.02, 0.05, 0.47, 0.90])
+    ax1.axis("off")
+    ax1.set_xlim(-0.2, 10.2)
+    ax1.set_ylim(-0.2, 10.2)
+    ax1.add_patch(mpatches.FancyBboxPatch((0.15, 0.2), 9.7, 9.6, boxstyle="round,pad=0.12", fc=WASH, ec=BLUE, lw=1.4))
+    t1_lines = [
+        ("Theorem 1 Proof Sketch (Appendix B)", BLUE_D, 10.0, True, 9.1),
+        (r"1. Message at relay $w$, step $t$:", INK, 8.8, True, 8.0),
+        (r"$x_w^t = (W_{0:t})_{u,w} x_u + \sum_{k\ne u}(W_{0:t})_{k,w}x_k + \sum_k(W_{0:t})_{k,w}\eta_k$", INK, 8.4, False, 7.0),
+        (r"2. Sensitivity wrt $x_u \to x'_u$ ($\|x_u-x'_u\|\leq \Delta$):", BLUE, 8.8, True, 5.8),
+        (r"$\Delta_{u,w}^t = |(W_{0:t})_{u,w}|\cdot \Delta$", INK, 9.2, False, 4.8),
+        (r"3. Accumulated independent Gaussian variance:", TEAL, 8.8, True, 3.65),
+        (r"$\mathrm{Var}(\text{noise at } w) = \sigma^2 \|(W_{0:t})_w\|_2^2$", INK, 9.2, False, 2.7),
+        (r"4. Gaussian RDP + composition + post-processing:", VIOLET, 8.6, True, 1.65),
+        (r"$\varepsilon_{u\to v}^T = \frac{\alpha\Delta^2}{2\sigma^2}\sum_{w,t}\frac{(W_{0:t})_{u,w}^2}{\|(W_{0:t})_w\|_2^2}$", BLUE_D, 9.4, True, 0.85),
     ]
-    for txt, col, sz, bld, y in lines:
-        ax.text(0.03, y, txt, fontsize=sz, color=col, fontweight='bold' if bld else 'normal', va='center')
-    save_fig(fig, "a02_cheb_proof")
+    for txt, col, sz, bld, y in t1_lines:
+        ax1.text(0.45, y, txt, fontsize=sz, color=col, fontweight="bold" if bld else "normal", va="center")
 
-    # A3: Reconciling Table 1's C=1 Paradox in Algorithm 2
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    lines = [
-        ("Why does Algo 2's C-Torus formula n^{2 - 2/C} give n⁰ = 1 at C = 1, while Ring says 1/n?", CORAL, 11, True, 0.90),
-        (r"1. Algo 2 general utility: $\tilde{\mathcal{O}}\left(\frac{\alpha\Delta^2}{n^2 \varepsilon \lambda(p)}\right)$ with $\lambda(p) = \frac{2\lambda_W}{n}$ and $C$-Torus $\lambda_W = \Theta(n^{-2/C})$.", INK, 10, False, 0.74),
-        (r"2. Substituting yields asymptotic rate $\propto 1 / n^{2 - 2/C}$ — valid ONLY when mixing beats noise accumulation ($C \geq 2$).", INK, 10, False, 0.60),
-        (r"3. At $C = 1$ (1D Ring): unaccelerated single-edge gossip takes $\mathcal{O}(n^3)$ steps — ZERO amplification occurs!", CORAL, 10.5, True, 0.44),
-        (r"4. Physical LDP Safety Floor: initial local Gaussian noise $\eta_v \sim \mathcal{N}(0,\sigma^2)$ ALWAYS guarantees at least", TEAL, 10.5, True, 0.28),
-        (r"$\mathrm{Var}\left(\frac{1}{n}\sum_v (x_v + \eta_v)\right) = \frac{\sigma^2}{n} \sim \tilde{\mathcal{O}}\left(\frac{\alpha\Delta^2}{n\varepsilon}\right)$ — hence the Ring column reports the LDP floor!", INK, 10.5, False, 0.14),
+    ax2 = fig.add_axes([0.51, 0.05, 0.47, 0.90])
+    ax2.axis("off")
+    ax2.set_xlim(-0.2, 10.2)
+    ax2.set_ylim(-0.2, 10.2)
+    ax2.add_patch(mpatches.FancyBboxPatch((0.15, 0.2), 9.7, 9.6, boxstyle="round,pad=0.12", fc="#F5FAF9", ec=TEAL, lw=1.4))
+    c1_lines = [
+        ("Corollary 1: Matrix → Random Walks", TEAL, 10.0, True, 9.1),
+        ("1. Doubly-stochastic entry = walk probability:", INK, 8.8, True, 8.0),
+        (r"$(W^t)_{u,w} = \mathbb{P}(X^t = w \mid X^0 = u)$", BLUE, 9.2, True, 7.0),
+        ("2. Cauchy-Schwarz lower bound on noise:", INK, 8.8, True, 5.8),
+        (r"$\|(W^t)_w\|_2^2 \geq \frac{1}{n}\!\left(\sum_k (W^t)_{k,w}\right)^2 = \frac{1}{n}$", TEAL, 9.2, True, 4.75),
+        ("3. Neighbor weighting collapses to v:", INK, 8.8, True, 3.65),
+        (r"$\sum_{w\in\mathcal{N}(v)} W_{v,w}(W^t)_{u,w} = (W^{t+1})_{u,v}$", INK, 9.0, False, 2.7),
+        ("4. Pairwise leakage bound (zero for t < dist(u,v)):", VIOLET, 8.4, True, 1.65),
+        (r"$\varepsilon_{u\to v}^T \leq \frac{\alpha\Delta^2 n}{2\sigma^2} \max W_{v,w}^{-2} \sum_{t=1}^T \mathbb{P}(X^t=v|X^0=u)^2$", BLUE_D, 8.5, True, 0.85),
     ]
-    for txt, col, sz, bld, y in lines:
-        ax.text(0.03, y, txt, fontsize=sz, color=col, fontweight='bold' if bld else 'normal', va='center')
-    save_fig(fig, "a03_ring_paradox")
+    for txt, col, sz, bld, y in c1_lines:
+        ax2.text(0.45, y, txt, fontsize=sz, color=col, fontweight="bold" if bld else "normal", va="center")
 
-    # A4: Theorem 1 Proof Sketch (Gaussian Mechanism + Post-Processing)
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    lines = [
-        ("Proof Sketch of Theorem 1 (Appendix B — Cyffers et al., NeurIPS 2022):", BLUE_D, 11, True, 0.90),
-        (r"1. At step $t$, neighbor $w$ sends $x_w^t = [W_{0:t}(x + \eta)]_w = (W_{0:t})_{u,w} x_u + \sum_{k\ne u}(W_{0:t})_{k,w} x_k + \sum_{k=1}^n (W_{0:t})_{k,w}\eta_k$.", INK, 9.8, False, 0.74),
-        (r"2. Sensitivity wrt $x_u \to x'_u$ (Assumption 1, $\|x_u - x'_u\| \leq \Delta$):  $\Delta_{u,w}^t = |(W_{0:t})_{u,w}| \cdot \Delta$.", BLUE, 10, True, 0.58),
-        (r"3. Accumulated independent Gaussian noise variance at $w$:  $\mathrm{Var}\left(\sum_k (W_{0:t})_{k,w}\eta_k\right) = \sigma^2 \|(W_{0:t})_w\|_2^2$.", TEAL, 10, True, 0.42),
-        (r"4. Applying Gaussian RDP ($\alpha\Delta_{\mathrm{eff}}^2 / 2\sigma_{\mathrm{eff}}^2$) + RDP composition over all $w$ and $t \in \mathcal{P}_{\{v,w\}}^T$:", INK, 10, False, 0.27),
-        (r"$f(u,v) = \frac{\alpha\Delta^2}{2\sigma^2}\sum_{w}\sum_{t} \frac{(W_{0:t})_{u,w}^2}{\|(W_{0:t})_w\|_2^2}$   (Accelerated Chebyshev = deterministic post-processing, same privacy!)", BLUE_D, 11, True, 0.12),
+    save_fig(fig, "a01_thm1_cor1")
+
+    # A2: Chebyshev gamma Derivation + Randomized Algo 2 & C=1 Paradox (2-panel)
+    fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+
+    ax1 = fig.add_axes([0.02, 0.05, 0.47, 0.90])
+    ax1.axis("off")
+    ax1.set_xlim(-0.2, 10.2)
+    ax1.set_ylim(-0.2, 10.2)
+    ax1.add_patch(mpatches.FancyBboxPatch((0.15, 0.2), 9.7, 9.6, boxstyle="round,pad=0.12", fc="#F3EFFA", ec=VIOLET, lw=1.4))
+    ch_lines = [
+        ("Chebyshev Critical Damping γ(λ_W)", VIOLET, 10.0, True, 9.1),
+        ("1. Minimax polynomial on [-1+λ_W, 1-λ_W]:", INK, 8.8, True, 8.0),
+        (r"$P_{t+1}(\lambda) = \gamma\lambda P_t(\lambda) + (1-\gamma)P_{t-1}(\lambda),\; P_t(1)=1$", INK, 8.6, False, 7.0),
+        ("2. Characteristic equation:", BLUE_D, 8.8, True, 5.8),
+        (r"$r^2 - (\gamma\lambda)r - (1-\gamma) = 0$", INK, 9.5, False, 4.9),
+        ("3. Zero discriminant at λ_max = 1 - λ_W:", TEAL, 8.8, True, 3.7),
+        (r"$\gamma = 2\frac{1 - \sqrt{\lambda_W(1-\lambda_W/4)}}{(1-\lambda_W/2)^2} \in (1, 2)$", BLUE_D, 10.0, True, 2.4),
+        ("4. Resulting contraction rate:", INK, 8.8, True, 1.25),
+        (r"$|r| = \sqrt{\gamma - 1} \approx e^{-\sqrt{2\lambda_W}}$  (vs. $e^{-\lambda_W}$)", TEAL, 9.2, True, 0.55),
     ]
-    for txt, col, sz, bld, y in lines:
-        ax.text(0.03, y, txt, fontsize=sz, color=col, fontweight='bold' if bld else 'normal', va='center')
-    save_fig(fig, "a04_thm1_proof")
+    for txt, col, sz, bld, y in ch_lines:
+        ax1.text(0.45, y, txt, fontsize=sz, color=col, fontweight="bold" if bld else "normal", va="center")
 
-    # A5: Complete Notation Cheat Sheet
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    cols = ["Symbol", "Definition", "Intuition / Role"]
+    ax2 = fig.add_axes([0.51, 0.05, 0.47, 0.90])
+    ax2.axis("off")
+    ax2.set_xlim(-0.2, 10.2)
+    ax2.set_ylim(-0.2, 10.2)
+    ax2.add_patch(mpatches.FancyBboxPatch((0.15, 0.2), 9.7, 9.6, boxstyle="round,pad=0.12", fc="#FFF8F0", ec=AMBER, lw=1.4))
+    rd_lines = [
+        ("Algo 2 (Randomized) & C=1 Paradox", CORAL, 10.0, True, 9.1),
+        ("1. Asynchronous edge gossip (Theorem 3):", INK, 8.8, True, 8.0),
+        (r"Pick 1 edge $\{v_t,w_t\}$ with $p_{u,v} = 2W_{u,v}/n \Rightarrow \mathbb{E}[W^{(t)}]=W$", INK, 8.4, False, 7.0),
+        ("2. Trade-off vs. Algo 1:", BLUE_D, 8.8, True, 5.8),
+        (r"Removes degree $d$, but loses $\sqrt{\lambda_W} \to \lambda_W$ (no Cheb.)", INK, 8.5, False, 4.9),
+        ("3. Why Table 1 C-Torus n^{2-2/C} → n⁰ at C=1:", CORAL, 8.8, True, 3.7),
+        (r"On 1D Ring, random gossip needs $\mathcal{O}(n^3)$ steps: 0 gain!", INK, 8.5, False, 2.8),
+        ("4. Physical LDP Safety Floor:", TEAL, 8.8, True, 1.7),
+        (r"Initial noise $\eta_v \sim \mathcal{N}(0,\sigma^2)$ always guarantees $\sigma^2/n \sim 1/n$", TEAL, 8.5, True, 0.8),
+    ]
+    for txt, col, sz, bld, y in rd_lines:
+        ax2.text(0.45, y, txt, fontsize=sz, color=col, fontweight="bold" if bld else "normal", va="center")
+
+    save_fig(fig, "a02_cheb_rand")
+
+    # A4: Muffliato-SGD (Algo 3) & Theorems 5-6 Excess Risk Proof
+    fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+    ax = fig.add_axes([0.02, 0.04, 0.96, 0.92])
+    ax.axis("off")
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 5)
+
+    # Top: Algo 3 pipeline
+    boxes = [
+        (0.2, 3.75, 2.9, 1.05, BLUE_P, BLUE, "1. Local SGD Step\n" + r"$\hat{\theta}_v^t = \theta_v^t - \nu\nabla\ell_v(\theta_v^t)$"),
+        (3.55, 3.75, 2.9, 1.05, "#FEF3C7", AMBER, "2. Local Gaussian Noise\n" + r"$+\, \mathcal{N}(0, \nu^2\sigma^2 I_D)$"),
+        (6.9, 3.75, 2.9, 1.05, "#E6F5F3", TEAL, "3. K Chebyshev Rounds\n" + r"$K = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$"),
+    ]
+    for x, y, w, h, fc, ec, txt in boxes:
+        ax.add_patch(mpatches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.07", fc=fc, ec=ec, lw=1.6))
+        ax.text(x + w / 2, y + h / 2, txt, ha="center", va="center", fontsize=9.2, fontweight="bold", color=INK)
+    ax.annotate("", xy=(3.50, 4.27), xytext=(3.15, 4.27), arrowprops=dict(arrowstyle="->", color=INK, lw=2.0))
+    ax.annotate("", xy=(6.85, 4.27), xytext=(6.50, 4.27), arrowprops=dict(arrowstyle="->", color=INK, lw=2.0))
+
+    # Bottom: Theorems 5 & 6 Proof Sketch box
+    ax.add_patch(mpatches.FancyBboxPatch((0.2, 0.18), 9.6, 3.30, boxstyle="round,pad=0.1", fc=WASH, ec=VIOLET, lw=1.6))
+    p_lines = [
+        ("Theorems 5 & 6 Proof Sketch (μ-strongly convex, L-smooth, κ = L/μ, drift ζ_v², SGD noise ρ_v²):", VIOLET, 9.5, True, 3.12),
+        (r"1. After $T^{\mathrm{stop}} = \tilde{\mathcal{O}}(\kappa)$ outer rounds with $K = \tilde{\mathcal{O}}(1/\sqrt{\lambda_W})$ inner gossip steps, consensus error < noise:", INK, 9.0, False, 2.55),
+        (r"   $\mathbb{E}[\phi(\tilde{\theta}_{\mathrm{out}}) - \phi(\theta^\star)] = \tilde{\mathcal{O}}\!\left(\frac{D\sigma^2 + \bar{\rho}^2}{\mu n T^{\mathrm{stop}}}\right) = \tilde{\mathcal{O}}\!\left(\frac{D\sigma^2}{\mu n T^{\mathrm{stop}}} + \frac{\bar{\rho}^2}{n L}\right)$   (using $\kappa = L/\mu$).", BLUE_D, 9.5, True, 1.98),
+        (r"2. Enforcing mean privacy $\bar{\varepsilon}_v \leq \varepsilon$ across $T^{\mathrm{stop}}K$ rounds (Theorem 6) sets  $\sigma^2 \propto \frac{\alpha \Delta_\phi^2 T^{\mathrm{stop}} d}{n \varepsilon \sqrt{\lambda_W}}$.", TEAL, 9.2, True, 1.25),
+        (r"3. Substituting $\sigma^2$ cancels $T^{\mathrm{stop}}$ and yields $n \times n = n^2$:   $\tilde{\mathcal{O}}\!\left(\frac{\alpha D \Delta_\phi^2 d}{\mu n^2 \varepsilon \sqrt{\lambda_W}} + \frac{\bar{\rho}^2}{n L}\right)$  (Central DP privacy term!)", BLUE_D, 9.6, True, 0.55),
+    ]
+    for txt, col, sz, bld, y in p_lines:
+        ax.text(0.45, y, txt, fontsize=sz, color=col, fontweight="bold" if bld else "normal", va="center")
+
+    save_fig(fig, "a04_dsgd_proof")
+
+    # A5: Rényi DP -> (eps, delta) Markov Proof + Compact Notation & Code Reproduction Table
+    fig = plt.figure(figsize=(FIG_W, FIG_H), facecolor=PAPER)
+
+    # Top panel: Rényi DP -> (eps, delta) Markov Proof
+    ax1 = fig.add_axes([0.02, 0.62, 0.96, 0.34])
+    ax1.axis("off")
+    ax1.set_xlim(-0.18, 10.18)
+    ax1.set_ylim(-0.18, 4.18)
+    ax1.add_patch(mpatches.FancyBboxPatch((0.08, 0.15), 9.84, 3.7, boxstyle="round,pad=0.1", fc=WASH, ec=BLUE, lw=1.5))
+    ax1.text(0.35, 3.25, "Rényi DP → (ε, δ)-DP Conversion (Mironov 2017 · Markov Inequality):",
+             fontsize=9.4, fontweight="bold", color=BLUE_D, va="center")
+    ax1.text(0.35, 2.15,
+             r"Limit $\alpha \to 1$ recovers $D_{\mathrm{KL}}(P\|Q)$ (L'Hôpital).  For $L(z)=\ln\frac{p(z)}{q(z)}$:  $\mathbb{P}(L > \varepsilon') = \mathbb{P}(e^{(\alpha-1)L} > e^{(\alpha-1)\varepsilon'}) \leq e^{(\alpha-1)(D_\alpha - \varepsilon')} = \delta$",
+             fontsize=8.7, color=INK, va="center")
+    ax1.text(0.35, 0.90,
+             r"$\Longrightarrow\quad \varepsilon^*(\delta) \;=\; \min_{\alpha > 1}\!\left(D_\alpha + \frac{\ln(1/\delta)}{\alpha - 1}\right)$   |   Our Reproduction: figa.py (n=1024), figb.py (SNAP n=744), gd.py (UCI + sklearn shims)",
+             fontsize=8.6, fontweight="bold", color=TEAL, va="center")
+
+    # Bottom panel: Compact Notation Cheat Sheet
+    ax2 = fig.add_axes([0.02, 0.03, 0.96, 0.56])
+    ax2.axis("off")
+    cols = ["Symbol", "Meaning", "Role in Muffliato"]
     rows = [
-        [r"$\alpha > 1$", "Rényi divergence order", "Free parameter optimized for tightest (ε, δ)-DP"],
-        [r"$\delta \ll 1/n$", "Failure probability", "Residual catastrophic leak risk (Markov tail)"],
-        [r"$\varepsilon_{u\to v}^T, \bar{\varepsilon}_v, \bar{\varepsilon}$", "Pairwise / Node / Global loss", "Privacy leakage at 3 granularity levels"],
-        [r"$\lambda_W = 1 - |\lambda_2|$", "Spectral gap of W", "Mixing speed; t_rel = 1/λ_W is relaxation time"],
-        [r"$\gamma \in (1, 2)$", "Chebyshev momentum", "Critical damping: γ→2 (slow), γ→1 (expander)"],
-        [r"$C$-Torus", "C-dimensional periodic grid", "Ring (C=1), Donut (C=2), Error ~ 1/n^{2-1/C}"],
-        [r"$\zeta_v^2, \; \rho_v^2$", "Heterogeneity & SGD variance", "Client drift (non-IID) vs mini-batch sampling noise"],
-        [r"$\mu, L, \kappa=L/\mu$", "Strong convexity & smoothness", "Optimization geometry (larger μ = better privacy-utility)"]
+        [r"$\alpha > 1,\; \delta$", "Rényi order & tail prob.", "Free α optimized for tightest (ε, δ)-DP"],
+        [r"$\varepsilon_{u\to v}^T,\; \bar{\varepsilon}_v$", "Pairwise & node-mean loss", "Distance-aware privacy under local view O_v"],
+        [r"$\lambda_W = 1 - |\lambda_2|$", "Spectral gap of W", "Mixing speed; relaxation time t_rel = 1/λ_W"],
+        [r"$\gamma(\lambda_W) \in (1,2)$", "Chebyshev momentum", "Critical damping: 1/λ_W → 1/√λ_W speedup"],
+        [r"$q = c\ln(n)/n$", "Erdős-Rényi edge prob.", "Resampled per round to smooth neighbor leakage"],
+        [r"$\mu, L, \zeta_v^2, \rho_v^2$", "Opt. & variance params", "Strong convexity, smoothness, drift & SGD noise"],
     ]
-    tbl = ax.table(cellText=rows, colLabels=cols, loc='center', cellLoc='left', colColours=[BLUE_P]*3, colWidths=[0.20, 0.30, 0.50])
-    tbl.auto_set_font_size(False); tbl.set_fontsize(9.2); tbl.scale(1.0, 1.85)
+    tbl = ax2.table(cellText=rows, colLabels=cols, loc="center", cellLoc="left",
+                    colColours=[BLUE_P] * 3, colWidths=[0.20, 0.28, 0.52])
+    tbl.auto_set_font_size(False)
+    tbl.set_fontsize(8.6)
+    tbl.scale(1.0, 1.55)
     for (r, c), cell in tbl.get_celld().items():
         cell.set_edgecolor(GREY_L)
-        if r == 0: cell.set_text_props(weight='bold', color=BLUE_D)
-        if c == 0 and r > 0: cell.set_text_props(weight='bold', color=INK)
-    ax.set_title("Complete Notation & Parameters Cheat Sheet", fontsize=11.5, fontweight='bold', color=INK, pad=6)
-    save_fig(fig, "a05_cheatsheet")
+        if r == 0:
+            cell.set_text_props(weight="bold", color=BLUE_D)
+        if c == 0 and r > 0:
+            cell.set_text_props(weight="bold", color=INK)
+
+    save_fig(fig, "a05_rdp_cheatsheet")
+
 
 if __name__ == "__main__":
-    build_s04_chasm()
-    build_s05_ldp_vs_view()
-    build_s06_pndp_rdp()
-    build_s07_gossip_steps()
-    build_s08_theorem1()
-    build_s10_spectral_gap()
-    build_s11_chebyshev()
-    build_s13_sync_vs_rand()
-    build_s14_topos()
-    build_s15_table1_topos()
-    build_s17_dsgd()
-    build_s18_exp_syn()
-    build_s19_exp_real()
+    build_s04_pndp()
+    build_s05_thm1()
+    build_s07_cheb()
+    build_s08_topo()
+    build_s09_exp_syn()
+    build_s10_exp_real()
     build_annexes()
-    print("ALL 41 progressive visual figures + 5 proof annexes generated cleanly!")
-
-def build_extra_annexes():
-    # A5: Intuitive Proof of Corollary 1 (Matrix -> Random Walk)
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    lines = [
-        ("Intuitive Proof of Corollary 1: Why Pairwise Leakage = Random Walk Probability²", BLUE_D, 11, True, 0.90),
-        (r"1. For a fixed symmetric doubly-stochastic matrix $W$, entry $(W^t)_{u,w}$ IS the exact probability", INK, 10, False, 0.76),
-        (r"    that a random walk starting at $X^0 = u$ lands on $w$ after $t$ hops:  $(W^t)_{u,w} = \mathbb{P}(X^t = w \mid X^0 = u)$.", BLUE, 10, True, 0.65),
-        (r"2. By Cauchy-Schwarz on the stochastic column $w$:  $\|(W^t)_w\|_2^2 = \sum_{k=1}^n (W^t)_{k,w}^2 \geq \frac{1}{n}\left(\sum_{k=1}^n (W^t)_{k,w}\right)^2 = \frac{1}{n}$.", TEAL, 10, True, 0.50),
-        (r"3. Since observer $v$ only listens to neighbors $w$ with weight $W_{v,w}$:  $\sum_{w\in\mathcal{N}(v)} W_{v,w}(W^t)_{u,w} = (W^{t+1})_{u,v}$.", INK, 10, False, 0.35),
-        (r"4. Substituting into Theorem 1 bounds the SNR ratio directly by:", VIOLET, 10, True, 0.22),
-        (r"$\varepsilon_{u\to v}^T(\alpha) \leq \frac{\alpha\Delta^2 n}{2\sigma^2} \max_{\{v,w\}\in\mathcal{E}} W_{v,w}^{-2} \sum_{t=1}^T \mathbb{P}(X^t = v \mid X^0 = u)^2$   (Zero leakage for $t < \mathrm{dist}(u,v)$!)", BLUE_D, 11, True, 0.09),
-    ]
-    for txt, col, sz, bld, y in lines:
-        ax.text(0.03, y, txt, fontsize=sz, color=col, fontweight='bold' if bld else 'normal', va='center')
-    save_fig(fig, "a05_cor1_intuition")
-
-    # A6: Intuitive Proof of Theorem 4 (Dynamic Erdős-Rényi)
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    lines = [
-        ("Intuitive Proof of Theorem 4: Dynamic Erdős-Rényi Graphs G(n, q)", BLUE_D, 11, True, 0.90),
-        (r"1. Each edge $\{u, v\}$ is sampled independently with probability $q = \frac{c \ln n}{n}$ ($c > 1$, connectivity threshold).", INK, 10, False, 0.76),
-        (r"2. Event A (Prob $q \ll 1$): $u$ and $v$ are direct neighbors $\Rightarrow$ no graph mixing $\Rightarrow$ baseline LDP loss $\frac{\alpha\Delta^2}{2\sigma^2}$.", CORAL, 10, True, 0.61),
-        (r"3. Event B (Prob $1 - q \approx 1$): $u$ and $v$ are NOT neighbors. Because $G(n,q)$ is a strong expander ($d_v = O(\ln n)$, $\lambda_W \approx 1$),", TEAL, 10, True, 0.46),
-        (r"    weak convexity of Rényi divergence averages over all non-neighbor paths, diluting sensitivity by $1/(n - d_v)$:", INK, 9.8, False, 0.35),
-        (r"    $\varepsilon_{u\to v}^T \leq \frac{\alpha\Delta^2 T d_v}{\sigma^2 (n - d_v)}$  (matches Central DP up to logarithmic degree $d_v = O(\ln n)$!).", BLUE_D, 10.5, True, 0.22),
-        (r"4. Across $R$ D-SGD rounds with fresh graphs $G_t$, direct-neighbor rounds occur only $qR \ll R$ times: risk is smoothed!", VIOLET, 10, True, 0.08),
-    ]
-    for txt, col, sz, bld, y in lines:
-        ax.text(0.03, y, txt, fontsize=sz, color=col, fontweight='bold' if bld else 'normal', va='center')
-    save_fig(fig, "a06_thm4_intuition")
-
-    # A7: Intuitive Proof of Theorems 5 & 6 (D-SGD Excess Risk Split)
-    fig, ax = plt.subplots(figsize=(FIG_W, FIG_H), facecolor=PAPER); ax.axis('off')
-    lines = [
-        ("Intuitive Proof of Theorems 5 & 6: Why Muffliato-SGD Matches Central DP", BLUE_D, 11, True, 0.90),
-        (r"1. Alternating 1 local SGD step with $K = \tilde{O}(1/\sqrt{\lambda_W})$ Chebyshev gossip rounds ensures consensus error stays below noise.", INK, 9.8, False, 0.76),
-        (r"2. After $T^{\mathrm{stop}} = \tilde{O}(\kappa)$ outer rounds, strong convexity $\mu$ contracts optimization error to:", BLUE, 10, True, 0.62),
-        (r"    $\mathbb{E}[\phi(\tilde{\theta}_{\mathrm{out}}) - \phi(\theta^\star)] = \tilde{\mathcal{O}}\left(\frac{D \sigma^2 + \bar{\rho}^2}{\mu n T^{\mathrm{stop}}}\right) = \tilde{\mathcal{O}}\left(\frac{D \sigma^2}{\mu n T^{\mathrm{stop}}} + \frac{\bar{\rho}^2}{n L}\right)$  (since $\kappa = L/\mu$).", INK, 10.5, False, 0.49),
-        (r"3. Setting noise variance $\sigma^2$ via Theorem 6 to enforce mean privacy loss $\bar{\varepsilon}_v \leq \varepsilon$ over $T^{\mathrm{stop}} K$ rounds:", TEAL, 10, True, 0.34),
-        (r"    $\sigma^2 \propto \frac{\alpha \Delta_\phi^2 T^{\mathrm{stop}} d}{n \varepsilon \sqrt{\lambda_W}}$  $\Rightarrow$  $T^{\mathrm{stop}}$ cancels out and $n \times n = n^2$ appears in the denominator!", VIOLET, 10.5, True, 0.21),
-        (r"4. Final Split:  $\tilde{\mathcal{O}}\left(\frac{\alpha D \Delta_\phi^2 d}{\mu n^2 \varepsilon \sqrt{\lambda_W}} + \frac{\bar{\rho}^2}{n L}\right)$ — Privacy term scales as $1/n^2$ (beats $1/n$ SGD noise for large $n$!).", BLUE_D, 10.5, True, 0.07),
-    ]
-    for txt, col, sz, bld, y in lines:
-        ax.text(0.03, y, txt, fontsize=sz, color=col, fontweight='bold' if bld else 'normal', va='center')
-    save_fig(fig, "a07_thm56_intuition")
-
-if __name__ == "__main__":
-    build_extra_annexes()
-    print("Extra intuitive proof annexes A5, A6, A7 generated!")
+    print("ALL 16 progressive visual layers + 4 proof annex figures generated cleanly!")

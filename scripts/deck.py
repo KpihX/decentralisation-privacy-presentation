@@ -248,6 +248,107 @@ def add_video_and_onclick_animations(slide, movie_shape_id: int, shape_groups: l
     sld.append(parse_xml(timing_xml))
 
 
+def add_progressive_video_clicks(slide, stages: list[tuple[list[int], int]]) -> None:
+    """Attach multi-stage on-click reveals where each click reveals a group of shapes
+    AND simultaneously starts looping its embedded MP4 video."""
+    sld = slide._element
+    for existing in sld.findall(f"{{{P_NS}}}timing"):
+        sld.remove(existing)
+
+    id_counter = [2]
+    def next_id() -> int:
+        val = id_counter[0]
+        id_counter[0] += 1
+        return val
+
+    click_pars_xml = []
+    for spids, movie_spid in stages:
+        inner_effects = []
+        for sp_idx, spid in enumerate(spids):
+            node_type = "clickEffect" if sp_idx == 0 else "withEffect"
+            inner_effects.append(f"""
+                <p:par>
+                  <p:cTn id="{next_id()}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="{node_type}">
+                    <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                    <p:childTnLst>
+                      <p:set>
+                        <p:cBhvr>
+                          <p:cTn id="{next_id()}" dur="1" fill="hold">
+                            <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                          </p:cTn>
+                          <p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>
+                          <p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst>
+                        </p:cBhvr>
+                        <p:to><p:strVal val="visible"/></p:to>
+                      </p:set>
+                    </p:childTnLst>
+                  </p:cTn>
+                </p:par>
+            """)
+        # Start looping the stage's MP4 simultaneously with the click reveal
+        inner_effects.append(f"""
+                <p:par>
+                  <p:cTn id="{next_id()}" fill="hold" nodeType="withEffect">
+                    <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                    <p:childTnLst>
+                      <p:video>
+                        <p:cMediaNode mute="1" vol="0">
+                          <p:cTn id="{next_id()}" dur="indefinite" repeatCount="indefinite" fill="hold">
+                            <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                          </p:cTn>
+                          <p:tgtEl><p:spTgt spid="{movie_spid}"/></p:tgtEl>
+                        </p:cMediaNode>
+                      </p:video>
+                    </p:childTnLst>
+                  </p:cTn>
+                </p:par>
+        """)
+        click_pars_xml.append(f"""
+            <p:par>
+              <p:cTn id="{next_id()}" fill="hold">
+                <p:stCondLst><p:cond delay="indefinite"/></p:stCondLst>
+                <p:childTnLst>
+                  <p:par>
+                    <p:cTn id="{next_id()}" fill="hold">
+                      <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                      <p:childTnLst>
+                        {"".join(inner_effects)}
+                      </p:childTnLst>
+                    </p:cTn>
+                  </p:par>
+                </p:childTnLst>
+              </p:cTn>
+            </p:par>
+        """)
+
+    timing_xml = f"""
+    <p:timing xmlns:p="{P_NS}">
+      <p:tnLst>
+        <p:par>
+          <p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">
+            <p:childTnLst>
+              <p:seq concurrent="1" nextAc="seek">
+                <p:cTn id="{next_id()}" dur="indefinite" nodeType="mainSeq">
+                  <p:childTnLst>
+                    {"".join(click_pars_xml)}
+                  </p:childTnLst>
+                </p:cTn>
+                <p:prevCondLst>
+                  <p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>
+                </p:prevCondLst>
+                <p:nextCondLst>
+                  <p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>
+                </p:nextCondLst>
+              </p:seq>
+            </p:childTnLst>
+          </p:cTn>
+        </p:par>
+      </p:tnLst>
+    </p:timing>
+    """
+    sld.append(parse_xml(timing_xml))
+
+
 def set_movie_autoplay_loop(slide, movie_shape_id: int) -> None:
     """Patch slide timing so an embedded MP4 auto-plays immediately and loops perpetually."""
     add_video_and_onclick_animations(slide, movie_shape_id, [])
@@ -330,6 +431,57 @@ def kind_title(deck, slide):
 def kind_section(deck, slide):
     page = deck.slides.add_slide(deck.slide_layouts[6])
     set_bg(page)
+    movie_left = slide.meta.get("movie_left", "")
+    movie_right = slide.meta.get("movie_right", "")
+    if movie_left and movie_right:
+        # Column 1 (visible immediately): Act III editorial title
+        textbox(page, Inches(0.36), Inches(0.95), Inches(1.2), Inches(0.90),
+                slide.meta.get("number", ""), size=48, colour=PALETTE["blue_l"], font=HEAD, bold=True)
+        textbox(page, Inches(0.36), Inches(1.85), Inches(2.68), Inches(1.60), slide.head,
+                size=20.5, colour=INK, font=HEAD, bold=True, spacing=1.14)
+        rule(page, Inches(0.36), Inches(3.58), Inches(1.25), BLUE, Inches(0.05))
+        textbox(page, Inches(0.36), Inches(3.78), Inches(2.68), Inches(0.85), slide.sub,
+                size=11.0, colour=GREY, spacing=1.3)
+
+        # Column 2 (Click 1): Act II Ring + Fixed-Graph Random-Walk Token MP4
+        mp4_l = ANIM / f"{movie_left}.mp4"
+        png_l = ANIM / f"{movie_left}.png"
+        if not mp4_l.exists() or not png_l.exists():
+            raise SystemExit(f"Missing section left animation: {mp4_l}")
+        ll, lt, lw, lh = fit(png_l, (Inches(3.14), Inches(0.32), Inches(2.86), Inches(4.72)), anchor="centre")
+        vid_l = page.shapes.add_movie(str(mp4_l), ll, lt, lw, lh,
+                                      poster_frame_image=str(png_l), mime_type="video/mp4")
+
+        # Bridge arrow + labels between Col 2 and Col 3 (Click 2)
+        arr = page.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(6.08), Inches(2.48),
+                                    Inches(0.56), Inches(0.34))
+        arr.fill.solid()
+        arr.fill.fore_color.rgb = BLUE
+        arr.line.fill.background()
+        lbl_top = textbox(page, Inches(5.96), Inches(1.84), Inches(0.82), Inches(0.58),
+                          "Sequential\n↓\nParallel", size=7.8, colour=BLUE_D, font=HEAD,
+                          bold=True, align=PP_ALIGN.CENTER, spacing=1.05)
+        lbl_bot = textbox(page, Inches(5.96), Inches(2.90), Inches(0.82), Inches(0.58),
+                          "Static\n↓\nDynamic", size=7.8, colour=PALETTE["teal"], font=HEAD,
+                          bold=True, align=PP_ALIGN.CENTER, spacing=1.05)
+
+        # Column 3 (Click 2): Act III Muffliato Parallel Dynamic Graph MP4
+        mp4_r = ANIM / f"{movie_right}.mp4"
+        png_r = ANIM / f"{movie_right}.png"
+        if not mp4_r.exists() or not png_r.exists():
+            raise SystemExit(f"Missing section right animation: {mp4_r}")
+        rl, rt, rw, rh = fit(png_r, (Inches(6.78), Inches(0.32), Inches(2.94), Inches(4.72)), anchor="centre")
+        vid_r = page.shapes.add_movie(str(mp4_r), rl, rt, rw, rh,
+                                      poster_frame_image=str(png_r), mime_type="video/mp4")
+
+        add_progressive_video_clicks(page, [
+            ([vid_l.shape_id], vid_l.shape_id),
+            ([arr.shape_id, lbl_top.shape_id, lbl_bot.shape_id, vid_r.shape_id], vid_r.shape_id),
+        ])
+        textbox(page, Inches(7.35), Inches(5.16), Inches(2.25), Inches(0.32),
+                "2 MP4 loops · 2 clicks", size=8.5, colour=PALETTE["teal"], align=PP_ALIGN.RIGHT)
+        return page, 2
+
     if slide.movie:
         textbox(page, Inches(0.48), Inches(1.10), Inches(1.3), Inches(0.95),
                 slide.meta.get("number", ""), size=50, colour=PALETTE["blue_l"], font=HEAD, bold=True)
@@ -627,7 +779,11 @@ def build() -> Path:
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     deck.save(str(TARGET))
     words = sum(len(s.notes.split()) for s in everything if not s.annexe)
-    movie_count = sum(1 for s in everything if s.kind in ("movie", "video_build") or (s.kind == "section" and s.movie))
+    movie_count = sum(
+        2 if (s.kind == "section" and s.meta.get("movie_left") and s.meta.get("movie_right"))
+        else (1 if (s.kind in ("movie", "video_build") or (s.kind == "section" and s.movie)) else 0)
+        for s in everything
+    )
     print(f"SUCCESS: {page_num} main slides + {annex_num} proof annexes ({total_clicks} on-click animations + {movie_count} looping MP4s)")
     print(f"Output : {TARGET}")
     print(f"Speaker notes: {words} words (~{words / 140:.1f} min read aloud)")

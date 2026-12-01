@@ -381,10 +381,139 @@ def anim_erdos_renyi() -> None:
     save_movie("anim_erdos_renyi", frames, fps=24)
 
 # -------------------------------------------------------------------------
-# 5. ANIM_MUFFLIATO_INTRO : Act II (3D Ring + 1 Token) -> Act III (Parallel Gossip [0,1])
+# 5a. ANIM_ACT2_TOKENS : Act II (Ring Token + Fixed-Graph Random-Walk Token)
 # -------------------------------------------------------------------------
-def anim_muffliato_intro() -> None:
-    print("Rendering anim_muffliato_intro...")
+def anim_act2_tokens() -> None:
+    print("Rendering anim_act2_tokens...")
+    rng = np.random.default_rng(23)
+    cmap = plt.cm.RdYlBu_r
+    norm = plt.Normalize(0.0, 1.0)
+
+    # Top: 10-node Ring (deterministic sequential token)
+    n_r = 10
+    G_ring = nx.cycle_graph(n_r)
+    pos_r = nx.circular_layout(G_ring)
+    x_ring = np.array([0.05, 0.95, 0.15, 0.85, 0.25, 0.75, 0.10, 0.90, 0.35, 0.65])
+    tok_r = float(x_ring[0])
+
+    # Bottom: 10-node Fixed Graph (complete/dense fixed topology, random walk token)
+    G_fix = nx.complete_graph(n_r)
+    pos_f = nx.circular_layout(G_fix)
+    x_fix = np.array([0.92, 0.08, 0.82, 0.18, 0.72, 0.28, 0.88, 0.12, 0.62, 0.38])
+    tok_f = float(x_fix[0])
+
+    # Simulate 24 token hops for both
+    n_hops = 24
+    ring_states = [(x_ring.copy(), 0, 0, tok_r)]
+    fix_states = [(x_fix.copy(), 0, 0, tok_f)]
+
+    cur_r, cur_f = 0, 0
+    for h in range(n_hops):
+        # Ring deterministic next node
+        nxt_r = (cur_r + 1) % n_r
+        avg_r = 0.55 * tok_r + 0.45 * x_ring[nxt_r]
+        tok_r = avg_r
+        x_ring[nxt_r] = avg_r
+        ring_states.append((x_ring.copy(), cur_r, nxt_r, tok_r))
+        cur_r = nxt_r
+
+        # Fixed graph random walk next node
+        choices = [j for j in range(n_r) if j != cur_f]
+        nxt_f = int(rng.choice(choices))
+        avg_f = 0.55 * tok_f + 0.45 * x_fix[nxt_f]
+        tok_f = avg_f
+        x_fix[nxt_f] = avg_f
+        fix_states.append((x_fix.copy(), cur_f, nxt_f, tok_f))
+        cur_f = nxt_f
+
+    import matplotlib.patches as mpatches
+
+    # 480 x 760 (even dims for H.264)
+    fig = plt.figure(figsize=(3.2, 760 / 150.0), dpi=150, facecolor=PAPER)
+    ax_bg = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor="none")
+    ax_top = fig.add_axes([0.06, 0.51, 0.88, 0.36], facecolor="#FFFDF9")
+    ax_bot = fig.add_axes([0.06, 0.10, 0.88, 0.36], facecolor="#FFFDF9")
+
+    frames = []
+    sub_steps = 4  # 24 * 4 = 96 frames (4.0s @ 24fps)
+    for h in range(n_hops):
+        xr0, _, _, _ = ring_states[h]
+        xr1, u_r, v_r, tr = ring_states[h + 1]
+        xf0, _, _, _ = fix_states[h]
+        xf1, u_f, v_f, tf = fix_states[h + 1]
+
+        for f in range(sub_steps):
+            a = f / float(sub_steps)
+            xr = (1.0 - a) * xr0 + a * xr1
+            xf = (1.0 - a) * xf0 + a * xf1
+
+            ax_bg.cla(); ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
+            # Outer Act II frame
+            ax_bg.add_patch(mpatches.FancyBboxPatch((0.02, 0.015), 0.96, 0.97,
+                                                    boxstyle="round,pad=0.01,rounding_size=0.03",
+                                                    fc="#FFFDF9", ec=AMBER, lw=2.0))
+            ax_bg.text(0.50, 0.952, "Act II (AISTATS 2022)", ha="center", va="center",
+                       fontsize=10.0, fontweight="bold", color=AMBER)
+            ax_bg.text(0.50, 0.905, "1. Ring · Deterministic Token", ha="center", va="center",
+                       fontsize=8.3, fontweight="bold", color=INK)
+            ax_bg.text(0.50, 0.482, "2. Fixed Graph · Random Walk Token", ha="center", va="center",
+                       fontsize=8.3, fontweight="bold", color=INK)
+            # Bottom pill: Sequential · Static Graph
+            ax_bg.add_patch(mpatches.FancyBboxPatch((0.09, 0.030), 0.82, 0.052,
+                                                    boxstyle="round,pad=0.005,rounding_size=0.018",
+                                                    fc="#FEF3C7", ec=AMBER, lw=1.3))
+            ax_bg.text(0.50, 0.056, "SEQUENTIAL  ·  STATIC GRAPH", ha="center", va="center",
+                       fontsize=7.8, fontweight="bold", color=CORAL)
+
+            # Top: Ring + 1 token
+            ax_top.cla(); ax_top.set_facecolor("#FFFDF9")
+            nx.draw_networkx_edges(G_ring, pos_r, ax=ax_top, edge_color=GREY_L, width=1.8)
+            nx.draw_networkx_edges(G_ring, pos_r, edgelist=[(u_r, v_r)], ax=ax_top,
+                                   edge_color=CORAL, width=3.2)
+            nx.draw_networkx_nodes(G_ring, pos_r, ax=ax_top,
+                                   node_color=[cmap(norm(val)) for val in xr],
+                                   edgecolors=INK, linewidths=1.2, node_size=310)
+            for i in range(n_r):
+                txt_c = "white" if (xr[i] < 0.24 or xr[i] > 0.78) else INK
+                ax_top.text(pos_r[i][0], pos_r[i][1], f"{xr[i]:.2f}", ha="center", va="center",
+                            fontsize=5.6, fontweight="bold", color=txt_c)
+            tx_r = (1.0 - a) * pos_r[u_r][0] + a * pos_r[v_r][0]
+            ty_r = (1.0 - a) * pos_r[u_r][1] + a * pos_r[v_r][1]
+            ax_top.scatter([tx_r], [ty_r], s=260, color=AMBER, alpha=0.45, zorder=6)
+            ax_top.scatter([tx_r], [ty_r], s=95, color=CORAL, edgecolors="white", lw=1.2, zorder=7)
+            ax_top.set_xlim(-1.28, 1.28); ax_top.set_ylim(-1.22, 1.22)
+            ax_top.set_aspect("equal"); ax_top.axis("off")
+
+            # Bottom: Fixed Graph + Random Walk token
+            ax_bot.cla(); ax_bot.set_facecolor("#FFFDF9")
+            nx.draw_networkx_edges(G_fix, pos_f, ax=ax_bot, edge_color=GREY_P, width=0.65, alpha=0.55)
+            nx.draw_networkx_edges(G_fix, pos_f, edgelist=[(u_f, v_f)], ax=ax_bot,
+                                   edge_color=CORAL, width=3.0)
+            nx.draw_networkx_nodes(G_fix, pos_f, ax=ax_bot,
+                                   node_color=[cmap(norm(val)) for val in xf],
+                                   edgecolors=INK, linewidths=1.2, node_size=310)
+            for i in range(n_r):
+                txt_c = "white" if (xf[i] < 0.24 or xf[i] > 0.78) else INK
+                ax_bot.text(pos_f[i][0], pos_f[i][1], f"{xf[i]:.2f}", ha="center", va="center",
+                            fontsize=5.6, fontweight="bold", color=txt_c)
+            tx_f = (1.0 - a) * pos_f[u_f][0] + a * pos_f[v_f][0]
+            ty_f = (1.0 - a) * pos_f[u_f][1] + a * pos_f[v_f][1]
+            ax_bot.scatter([tx_f], [ty_f], s=260, color=AMBER, alpha=0.45, zorder=6)
+            ax_bot.scatter([tx_f], [ty_f], s=95, color=CORAL, edgecolors="white", lw=1.2, zorder=7)
+            ax_bot.set_xlim(-1.28, 1.28); ax_bot.set_ylim(-1.22, 1.22)
+            ax_bot.set_aspect("equal"); ax_bot.axis("off")
+
+            frames.append(render_frame(fig))
+
+    plt.close(fig)
+    save_movie("anim_act2_tokens", frames, fps=24)
+
+
+# -------------------------------------------------------------------------
+# 5b. ANIM_ACT3_MUFFLIATO : Act III (Parallel Dynamic Graph [0, 1])
+# -------------------------------------------------------------------------
+def anim_act3_muffliato() -> None:
+    print("Rendering anim_act3_muffliato...")
     rng = np.random.default_rng(17)
     n = 14
     G_base = nx.watts_strogatz_graph(n, 4, 0.38, seed=7)
@@ -408,35 +537,24 @@ def anim_muffliato_intro() -> None:
         W = np.eye(n)
         deg = np.zeros(n)
         for u, v in act_edges:
-            deg[u] += 1
-            deg[v] += 1
+            deg[u] += 1; deg[v] += 1
         d_max = max(1.0, float(np.max(deg)))
         weight = 0.72 / (d_max + 1.0)
         for u, v in act_edges:
-            W[u, v] = weight
-            W[v, u] = weight
-            W[u, u] -= weight
-            W[v, v] -= weight
+            W[u, v] = weight; W[v, u] = weight
+            W[u, u] -= weight; W[v, v] -= weight
         cur = W @ cur
         states.append(cur.copy())
 
-    # 3D Ring geometry for Act II (12 nodes + 1 moving sequential token)
-    n_ring = 12
-    th_r = np.linspace(0, 2 * np.pi, n_ring, endpoint=False)
-    rx, ry, rz = 2.0 * np.cos(th_r), 2.0 * np.sin(th_r), np.zeros_like(th_r)
-    rc_th = np.linspace(0, 2 * np.pi, 100)
-
     cmap = plt.cm.RdYlBu_r
     norm = plt.Normalize(0.0, 1.0)
+    import matplotlib.patches as mpatches
 
-    # Wide 2-panel bridge canvas (8.6 x 6.2 in @ 150 DPI = 1290 x 930, even dims for H.264)
-    fig = plt.figure(figsize=(8.6, 6.2), dpi=150, facecolor=PAPER)
+    # 480 x 760 (exact same aspect ratio as anim_act2_tokens so both cards align perfectly!)
+    fig = plt.figure(figsize=(3.2, 760 / 150.0), dpi=150, facecolor=PAPER)
     ax_bg = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor="none")
-    ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
-
-    ax_l = fig.add_axes([0.01, 0.22, 0.38, 0.62], projection='3d', facecolor=PAPER)
-    ax_r = fig.add_axes([0.46, 0.165, 0.52, 0.72], facecolor=PAPER)
-    cax = fig.add_axes([0.54, 0.095, 0.36, 0.026])
+    ax_r = fig.add_axes([0.05, 0.21, 0.90, 0.65], facecolor="#F7FCFB")
+    cax = fig.add_axes([0.16, 0.135, 0.68, 0.024])
 
     frames = []
     frames_per_round = 7
@@ -445,38 +563,11 @@ def anim_muffliato_intro() -> None:
         for f in range(frames_per_round):
             total_seq.append(("step", r, f / frames_per_round))
     total_seq += [("hold_end", n_rounds - 1, 1.0)] * 14
-    n_tot = len(total_seq)
 
-    for k_idx, (mode, r, a) in enumerate(total_seq):
-        ax_bg.cla(); ax_l.cla(); ax_r.cla(); cax.cla()
+    for mode, r, a in total_seq:
+        ax_bg.cla(); ax_r.cla(); cax.cla()
         ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
 
-        # Center bridge arrow (Act II -> Act III)
-        ax_bg.annotate("", xy=(0.455, 0.52), xytext=(0.395, 0.52),
-                       arrowprops=dict(arrowstyle="->,head_width=0.45,head_length=0.45",
-                                       color=BLUE, lw=3.0))
-        ax_bg.text(0.425, 0.575, "Sequential\n→ Parallel", ha="center", va="bottom",
-                   fontsize=8.2, fontweight="bold", color=BLUE_D)
-
-        # Left Panel: 3D Ring + 1 Sequential Token (Act II · AISTATS 2022)
-        azim = (k_idx / n_tot) * 360.0
-        elev = 28 + 8 * np.sin(2 * np.pi * k_idx / n_tot)
-        ax_l.set_xlim(-2.6, 2.6); ax_l.set_ylim(-2.6, 2.6); ax_l.set_zlim(-2.0, 2.0)
-        ax_l.axis("off")
-        ax_l.view_init(elev=elev, azim=azim)
-        ax_l.plot(2.0 * np.cos(rc_th), 2.0 * np.sin(rc_th), np.zeros_like(rc_th),
-                  color=GREY_L, lw=2.4)
-        ax_l.scatter(rx, ry, rz, color=BLUE_P, s=55, edgecolors=GREY, lw=1.0, depthshade=False)
-
-        # Single glowing token stepping sequentially around the ring
-        tok_angle = (k_idx / n_tot) * 4.0 * np.pi  # 2 full loops
-        tx, ty = 2.0 * np.cos(tok_angle), 2.0 * np.sin(tok_angle)
-        ax_l.scatter([tx], [ty], [0.0], color=AMBER, s=260, alpha=0.35, depthshade=False)
-        ax_l.scatter([tx], [ty], [0.0], color=CORAL, s=110, edgecolors=INK, lw=1.2, depthshade=False)
-        ax_l.set_title("Act II (AISTATS 2022)\n1 Token · Ring / Clique",
-                       fontsize=10.2, fontweight="bold", color=AMBER, pad=4)
-
-        # Right Panel: Muffliato Parallel Time-Varying Gossip [0, 1]
         if mode == "hold_start":
             vals = states[0]; act_edges = []; t_disp = 0.0
         elif mode == "hold_end":
@@ -486,52 +577,63 @@ def anim_muffliato_intro() -> None:
             act_edges = active_edges_per_round[r]
             t_disp = r + a
 
-        nx.draw_networkx_edges(G_base, pos, ax=ax_r, edge_color=GREY_P, width=1.1, alpha=0.45)
+        spread = float(np.std(vals))
+        ax_bg.add_patch(mpatches.FancyBboxPatch((0.02, 0.015), 0.96, 0.97,
+                                                boxstyle="round,pad=0.01,rounding_size=0.03",
+                                                fc="#F7FCFB", ec=TEAL, lw=2.2))
+        ax_bg.text(0.50, 0.952, "Act III (Muffliato · NeurIPS 2022)", ha="center", va="center",
+                   fontsize=9.8, fontweight="bold", color=TEAL)
+        ax_bg.text(0.50, 0.902,
+                   f"Round t = {t_disp:4.1f}  |  " + rf"$\bar{{x}} = {mean_val:.2f}$ ($\mathrm{{std}} = {spread:.2f}$)",
+                   ha="center", va="center", fontsize=8.2, fontweight="bold", color=BLUE_D)
+
+        # Bottom pill: Parallel · Dynamic Graph
+        ax_bg.add_patch(mpatches.FancyBboxPatch((0.08, 0.030), 0.84, 0.052,
+                                                boxstyle="round,pad=0.005,rounding_size=0.018",
+                                                fc="#E6F5F3", ec=TEAL, lw=1.4))
+        ax_bg.text(0.50, 0.056, "PARALLEL  ·  DYNAMIC GRAPH", ha="center", va="center",
+                   fontsize=7.9, fontweight="bold", color=TEAL)
+
+        ax_r.set_facecolor("#F7FCFB")
+        nx.draw_networkx_edges(G_base, pos, ax=ax_r, edge_color=GREY_P, width=1.0, alpha=0.45)
         if act_edges:
             nx.draw_networkx_edges(G_base, pos, edgelist=act_edges, ax=ax_r,
-                                   edge_color=TEAL, width=2.6, alpha=0.85)
+                                   edge_color=TEAL, width=2.4, alpha=0.88)
             px, py = [], []
             for u, v in act_edges:
                 x1, y1 = pos[u]; x2, y2 = pos[v]
                 px.append((1.0 - a) * x1 + a * x2); py.append((1.0 - a) * y1 + a * y2)
                 px.append(a * x1 + (1.0 - a) * x2); py.append(a * y1 + (1.0 - a) * y2)
-            ax_r.scatter(px, py, s=22, color=BLUE_D, zorder=6, alpha=0.9)
+            ax_r.scatter(px, py, s=18, color=BLUE_D, zorder=6, alpha=0.9)
 
-        node_cols = [cmap(norm(val)) for val in vals]
-        nx.draw_networkx_nodes(G_base, pos, ax=ax_r, node_color=node_cols,
-                               edgecolors=INK, linewidths=1.4, node_size=560)
+        nx.draw_networkx_nodes(G_base, pos, ax=ax_r,
+                               node_color=[cmap(norm(val)) for val in vals],
+                               edgecolors=INK, linewidths=1.3, node_size=400)
         for i in range(n):
             xi, yi = pos[i]
             v_i = vals[i]
             txt_col = "white" if (v_i < 0.24 or v_i > 0.78) else INK
             ax_r.text(xi, yi, f"{v_i:.2f}", ha="center", va="center",
-                      fontsize=7.2, fontweight="bold", color=txt_col, zorder=7)
-
+                      fontsize=6.4, fontweight="bold", color=txt_col, zorder=7)
         ax_r.axis("off")
-        spread = float(np.std(vals))
-        ax_r.set_title(
-            f"Act III (Muffliato) · Round t = {t_disp:4.1f}\n"
-            + rf"Parallel Gossip $\to\ \bar{{x}} = {mean_val:.2f}$ ($\mathrm{{std}} = {spread:.2f}$)",
-            fontsize=10.2, fontweight="bold", color=BLUE_D, pad=6
-        )
 
         sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
         sm.set_array([])
         cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
         cb.set_ticks([0.0, 0.5, 1.0])
-        cb.ax.tick_params(labelsize=7.8)
-        cb.set_label("Node Value (0.0 → 1.0)", fontsize=8.0, fontweight="bold", color=INK)
+        cb.ax.tick_params(labelsize=7.2)
 
         frames.append(render_frame(fig))
 
     plt.close(fig)
-    save_movie("anim_muffliato_intro", frames, fps=24)
+    save_movie("anim_act3_muffliato", frames, fps=24)
 
 
 if __name__ == "__main__":
-    anim_muffliato_intro()
+    anim_act2_tokens()
+    anim_act3_muffliato()
     anim_torus_3d()
     anim_gossip_matrix()
     anim_chebyshev_race()
     anim_erdos_renyi()
-    print("All 5 MP4 looping animations rendered successfully!")
+    print("All 6 MP4 looping animations rendered successfully!")

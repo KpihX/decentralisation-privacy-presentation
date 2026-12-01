@@ -1,13 +1,14 @@
 ---
-kind: build
-steps: s07_cheb_1, s07_cheb_2, s07_cheb_3
-caption: Spectral gap λ_W = 1 - |λ₂|, Order-2 Chebyshev acceleration (Algo 1), and 24-node Ring convergence speedup.
+kind: video_build
+movie: anim_torus_3d
+steps: s07_vb_1, s07_vb_2, s07_vb_3
+caption: 3D C-Torus geometry (C = 1, 2, 3) & Table 1: Expanders match Central DP (1/n^{2}) at O(log n) degree.
 ---
 
-# Spectral Gap λ_W & Order-2 Chebyshev Acceleration
+# Which Graphs Win? C-Tori, Table 1 & Expanders
 
-> Mixing speed is governed by λ_W = 1 - |λ₂|: 1-step momentum cuts stopping time from 1/λ_W to 1/√λ_W.
+> Geometry interpolates from Local DP (Ring) to Central DP: Expanders hit 1/n^{2} at logarithmic degree.
 
 ## Notes
 
-Click 1: Corollary 1 links pairwise leakage to random walks, whose mixing error decays as (1 - lambda_W)^t with relaxation time t_rel = 1/lambda_W (O(n^2) on a Ring vs O(1) on an Expander). Click 2: To stop sooner and leak fewer messages, Algorithm 1 adds 1-step Chebyshev momentum x^{t+1} = gamma*W*x^t + (1-gamma)*x^{t-1} with critical damping gamma(lambda_W) in (1,2). Because Chebyshev is deterministic post-processing of standard gossip, Theorem 1's privacy still holds (derivation in Annex A2). Click 3: On a 24-node Ring, Theorem 2 cuts stopping time to T^stop = O_tilde(1/sqrt(lambda_W)), turning quadratic O(n^2) mixing into linear O(n) with zero extra communication per step.
+Now which graph topologies actually perform best? On the left, watch the 3D manifold geometry of the C-Torus family: C=1 (Ring, d=2), C=2 (2-Torus Donut, d=4), and C=3 (3-Torus, d=6). Click 1: Increasing dimension C steadily improves spectral gap and shrinks error as 1/n^{2-1/C}. Click 2: Table 1 compares Algorithm 1 (Sync + Chebyshev) and Algorithm 2 (Randomized, details in Annex A2) across Ring, C-Torus, Complete Clique, and Expanders. Click 3: Expanders (such as Exponential Graphs and Hypercubes) hit the sweet spot: Central DP utility (1/n^2) at only O(log n) degree per node (full scatter plot in Annex A3).

@@ -50,7 +50,9 @@ BLUE, BLUE_D, INK, GREY, GREY_L, PAPER = (
 
 HEAD, BODY = "Maven Pro", "Roboto"
 BOX_FIG = (Inches(0.42), Inches(1.06), Inches(9.16), Inches(4.02))
-_BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
+BOX_VID_LEFT = (Inches(0.36), Inches(1.16), Inches(5.64), Inches(3.17))
+BOX_STEP_RIGHT = (Inches(6.14), Inches(1.04), Inches(3.50), Inches(4.04))
+_TOKEN = re.compile(r"(\*\*.+?\*\*|_\{[^}]+\}|\^\{[^}]+\})", re.DOTALL)
 
 # -------------------------------------------------------------------------
 # OOXML Native Animation Primitives
@@ -146,27 +148,109 @@ def add_onclick_appear_animations(slide, shape_groups: list[list[int]]) -> None:
     sld.append(parse_xml(timing_xml))
 
 
+def add_video_and_onclick_animations(slide, movie_shape_id: int, shape_groups: list[list[int]]) -> None:
+    """Combine perpetual auto-looping MP4 playback with independent on-click Appear reveals."""
+    sld = slide._element
+    for existing in sld.findall(f"{{{P_NS}}}timing"):
+        sld.remove(existing)
+
+    id_counter = [2]
+    def next_id() -> int:
+        val = id_counter[0]
+        id_counter[0] += 1
+        return val
+
+    click_pars_xml = []
+    for spids in shape_groups:
+        inner_effects = []
+        for sp_idx, spid in enumerate(spids):
+            node_type = "clickEffect" if sp_idx == 0 else "withEffect"
+            inner_effects.append(f"""
+                <p:par>
+                  <p:cTn id="{next_id()}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="{node_type}">
+                    <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                    <p:childTnLst>
+                      <p:set>
+                        <p:cBhvr>
+                          <p:cTn id="{next_id()}" dur="1" fill="hold">
+                            <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                          </p:cTn>
+                          <p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>
+                          <p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst>
+                        </p:cBhvr>
+                        <p:to><p:strVal val="visible"/></p:to>
+                      </p:set>
+                    </p:childTnLst>
+                  </p:cTn>
+                </p:par>
+            """)
+        click_pars_xml.append(f"""
+            <p:par>
+              <p:cTn id="{next_id()}" fill="hold">
+                <p:stCondLst><p:cond delay="indefinite"/></p:stCondLst>
+                <p:childTnLst>
+                  <p:par>
+                    <p:cTn id="{next_id()}" fill="hold">
+                      <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                      <p:childTnLst>
+                        {"".join(inner_effects)}
+                      </p:childTnLst>
+                    </p:cTn>
+                  </p:par>
+                </p:childTnLst>
+              </p:cTn>
+            </p:par>
+        """)
+
+    seq_xml = ""
+    if click_pars_xml:
+        seq_xml = f"""
+              <p:seq concurrent="1" nextAc="seek">
+                <p:cTn id="{next_id()}" dur="indefinite" nodeType="mainSeq">
+                  <p:childTnLst>
+                    {"".join(click_pars_xml)}
+                  </p:childTnLst>
+                </p:cTn>
+                <p:prevCondLst>
+                  <p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>
+                </p:prevCondLst>
+                <p:nextCondLst>
+                  <p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond>
+                </p:nextCondLst>
+              </p:seq>
+        """
+
+    video_xml = f"""
+              <p:video>
+                <p:cMediaNode mute="1" vol="0">
+                  <p:cTn id="{next_id()}" dur="indefinite" repeatCount="indefinite" fill="hold">
+                    <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                  </p:cTn>
+                  <p:tgtEl><p:spTgt spid="{movie_shape_id}"/></p:tgtEl>
+                </p:cMediaNode>
+              </p:video>
+    """
+
+    timing_xml = f"""
+    <p:timing xmlns:p="{P_NS}">
+      <p:tnLst>
+        <p:par>
+          <p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">
+            <p:childTnLst>
+              {seq_xml}
+              {video_xml}
+            </p:childTnLst>
+          </p:cTn>
+        </p:par>
+      </p:tnLst>
+    </p:timing>
+    """
+    sld.append(parse_xml(timing_xml))
+
+
 def set_movie_autoplay_loop(slide, movie_shape_id: int) -> None:
     """Patch slide timing so an embedded MP4 auto-plays immediately and loops perpetually."""
-    sld = slide._element
-    timing = sld.find(f"{{{P_NS}}}timing")
-    if timing is None:
-        return
-    # Set repeatCount="indefinite" on cMediaNode's cTn, and delay="0" on its trigger
-    for ctn in timing.iter(f"{{{P_NS}}}cTn"):
-        if ctn.get("nodeType") == "tmRoot":
-            continue
-        # If this cTn belongs to a video/media node, force indefinite repeat
-        parent = ctn.getparent()
-        if parent is not None and parent.tag == f"{{{P_NS}}}cMediaNode":
-            ctn.set("repeatCount", "indefinite")
-            ctn.set("dur", "indefinite")
-            st = ctn.find(f"{{{P_NS}}}stCondLst")
-            if st is not None:
-                for cond in st.findall(f"{{{P_NS}}}cond"):
-                    cond.set("delay", "0")
-                    if "evt" in cond.attrib:
-                        del cond.attrib["evt"]
+    add_video_and_onclick_animations(slide, movie_shape_id, [])
 
 
 # -------------------------------------------------------------------------
@@ -187,15 +271,27 @@ def textbox(slide, left, top, width, height, text, *, size=14, colour=INK, font=
         para = frame.paragraphs[0] if k == 0 else frame.add_paragraph()
         para.alignment = align
         para.line_spacing = spacing
-        for index, piece in enumerate(_BOLD.split(line)):
+        for piece in _TOKEN.split(line):
             if not piece:
                 continue
             run = para.add_run()
-            run.text = piece
             run.font.size = Pt(size)
             run.font.name = font
-            run.font.bold = bold or (index % 2 == 1)
             run.font.color.rgb = colour
+            if piece.startswith("**") and piece.endswith("**"):
+                run.text = piece[2:-2]
+                run.font.bold = True
+            elif piece.startswith("_{") and piece.endswith("}"):
+                run.text = piece[2:-1]
+                run.font.bold = bold
+                run.font._element.set("baseline", "-25000")
+            elif piece.startswith("^{") and piece.endswith("}"):
+                run.text = piece[2:-1]
+                run.font.bold = bold
+                run.font._element.set("baseline", "30000")
+            else:
+                run.text = piece
+                run.font.bold = bold
     return box
 
 def rule(slide, left, top, width, colour=BLUE, height=Inches(0.045)):
@@ -379,6 +475,49 @@ def kind_movie(deck, slide):
     return page, 0
 
 
+def kind_video_build(deck, slide):
+    """Cinematic hybrid: perpetual auto-looping MP4 on the left + progressive click-by-click
+    discovery PNG layers on the right!"""
+    page = deck.slides.add_slide(deck.slide_layouts[6])
+    set_bg(page)
+    textbox(page, Inches(0.42), Inches(0.20), Inches(9.16), Inches(0.44), slide.head,
+            size=19.0, colour=INK, font=HEAD, bold=True)
+    if slide.sub:
+        textbox(page, Inches(0.42), Inches(0.64), Inches(9.16), Inches(0.30), slide.sub,
+                size=11.0, colour=BLUE)
+    rule(page, Inches(0.42), Inches(0.96), Inches(9.16), PALETTE["blue_p"], Inches(0.015))
+
+    mp4_path = ANIM / f"{slide.movie}.mp4"
+    poster_path = ANIM / f"{slide.movie}.png"
+    if not mp4_path.exists() or not poster_path.exists():
+        raise SystemExit(f"Missing animation: {mp4_path}")
+
+    left, top, w, h = fit(poster_path, BOX_VID_LEFT, anchor="centre")
+    movie_shape = page.shapes.add_movie(
+        str(mp4_path), left, top, w, h,
+        poster_frame_image=str(poster_path), mime_type="video/mp4"
+    )
+
+    step_names = [s.strip() for s in slide.meta.get("steps", "").split(",") if s.strip()]
+    click_groups = []
+    for i, name in enumerate(step_names):
+        img_path = FIGS / f"{name}.png"
+        if not img_path.exists():
+            raise SystemExit(f"Missing video_build layer: {img_path}")
+        pic = page.shapes.add_picture(str(img_path), *fit(img_path, BOX_STEP_RIGHT, anchor="centre"))
+        if i > 0:
+            click_groups.append([pic.shape_id])
+
+    add_video_and_onclick_animations(page, movie_shape.shape_id, click_groups)
+
+    if slide.caption:
+        textbox(page, Inches(0.42), Inches(5.16), Inches(6.90), Inches(0.32), slide.caption,
+                size=9, colour=GREY_L)
+    textbox(page, Inches(7.35), Inches(5.16), Inches(1.65), Inches(0.32),
+            f"MP4 loop · {len(step_names)} steps", size=8.5, colour=PALETTE["teal"], align=PP_ALIGN.RIGHT)
+    return page, len(click_groups)
+
+
 def kind_todo(deck, slide):
     """Minimalist editorial TODO placeholder slide (title + owner only)."""
     page = deck.slides.add_slide(deck.slide_layouts[6])
@@ -428,6 +567,7 @@ KINDS = {
     "statement": kind_statement,
     "columns": kind_columns,
     "build": kind_build,
+    "video_build": kind_video_build,
     "figure": kind_figure,
     "movie": kind_movie,
 }
@@ -460,7 +600,7 @@ def build() -> Path:
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     deck.save(str(TARGET))
     words = sum(len(s.notes.split()) for s in everything if not s.annexe)
-    movie_count = sum(1 for s in everything if s.kind == "movie")
+    movie_count = sum(1 for s in everything if s.kind in ("movie", "video_build"))
     print(f"SUCCESS: {page_num} main slides + {annex_num} proof annexes ({total_clicks} on-click animations + {movie_count} looping MP4s)")
     print(f"Output : {TARGET}")
     print(f"Speaker notes: {words} words (~{words / 140:.1f} min read aloud)")

@@ -1,14 +1,14 @@
 ---
-kind: movie
-movie: anim_gossip_matrix
-formula: x^{t+1} = W x^t = W^{t+1}(x + η)   |   Ring (d=2, slow)  vs.  Expander (d=4, fast)
-caption: Perpetual animation: watch the ink-drop signal and matrix W^t flatten exponentially faster on an Expander than on a Ring.
+kind: video_build
+movie: anim_chebyshev_race
+steps: s06_vb_1, s06_vb_2, s06_vb_3
+caption: Live 24-node Ring race: Chebyshev cuts stopping time from 1/λ_{W} to 1/√λ_{W}.
 ---
 
-# Live Diffusion: Ring vs. Expander in Motion
+# Spectral Gap λ_{W} & Order-2 Chebyshev Acceleration
 
-> Like a drop of ink in water: a well-connected graph dissolves the secret almost instantly.
+> Standard gossip decays at rate λ_{W} = 1 - |λ_{2}|: adding 1-step momentum yields a quadratic speedup.
 
 ## Notes
 
-Watch this live comparison between a 10-node Ring (top) and a 4-regular Expander (bottom). On the Ring, the signal stays trapped near node 0 and W^t stays diagonal for many rounds. On the Expander, both node values and the entire matrix W^t rapidly flatten to 1/n = 0.10. That geometric contrast is the engine of privacy amplification.
+Watch the live race on a 24-node Ring on the left: the teal Chebyshev bars flatten rapidly while red standard gossip stays stuck. Click 1: Mixing speed is governed by the spectral gap lambda_W = 1 - |lambda_2| and relaxation time t_rel = 1/lambda_W (O(n^2) on a Ring vs O(1) on an Expander). Click 2: Algorithm 1 adds 1-step Chebyshev momentum x^{t+1} = gamma*W*x^t + (1-gamma)*x^{t-1} with critical damping gamma(lambda_W) in (1,2): deterministic post-processing, so Theorem 1's privacy still holds (Annex A2). Click 3: Theorem 2 cuts stopping time to T^stop = O_tilde(1/sqrt(lambda_W)), turning O(n^2) mixing into O(n) with zero extra communication per step.

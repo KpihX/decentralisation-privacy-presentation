@@ -1,12 +1,12 @@
 ---
 kind: build
 steps: s04_pndp_1, s04_pndp_2, s04_pndp_3
-caption: Act III (Muffliato, NeurIPS 2022): closing the factor-n chasm via local view O_v and Pairwise Network Rényi DP.
+caption: Act III (Muffliato, NeurIPS 2022): closing the factor-n chasm via local view O_{v} and Pairwise Network Rényi DP.
 ---
 
-# Act III · The Factor-n Chasm & Pairwise Network DP
+# Act III · From the Factor-n Chasm to Pairwise Network DP
 
-> Local DP assumes an omniscient spy: in reality, each node only sees its direct neighbors O_v.
+> Local DP assumes an omniscient spy: in reality, each node only observes its direct neighbors O_{v}.
 
 ## Notes
 

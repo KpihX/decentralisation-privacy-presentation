@@ -1,13 +1,14 @@
 ---
-kind: build
-steps: s08_topo_1, s08_topo_2, s08_topo_3
-caption: The 4 graph families, Table 1 & Sweet Spot (Expanders = Central DP at O(log n) degree), and Theorem 4 dynamic Erdős-Rényi fix.
+kind: video_build
+movie: anim_erdos_renyi
+steps: s08_vb_1, s08_vb_2
+caption: Live Erdős-Rényi resampling G_{t} ~ G(n, q) via shared seed smooths neighbor leakage uniformly.
 ---
 
-# Which Graphs Win? Topologies, Table 1 & Dynamic Expanders
+# Fixing Static Direct Neighbors: Dynamic Erdős-Rényi
 
-> Expanders match the trusted central curator (1/n²) at O(log n) degree, and resampling protects direct neighbors.
+> Even on an Expander, static neighbors get zero amplification: resampling G_{t} per round fixes it.
 
 ## Notes
 
-Click 1: Comparing the four key graph families: Ring (d=2, stuck at 1/n LDP floor), 2D Torus (d=4, interpolates to 1/n^{1.5}), Complete Clique (lambda_W=1 but d=n-1 breaks scalability), and Expanders (Hypercube/Exponential: d=O(log n) yet lambda_W=Theta(1)). Click 2: Table 1 and the Sweet Spot plot show that Expanders achieve Central DP utility (1/n^2) with logarithmic communication per node under both Sync (Algo 1) and Randomized (Algo 2, details in Annex A2). Click 3: One remaining flaw on static graphs is that direct neighbors spy at every round. Theorem 4 fixes this without a server by resampling G_t ~ G(n, c*ln(n)/n) via a shared seed: prob q gives LDP, prob 1-q gives Central DP (live animation in Annex A3).
+Watch this live animation on the left. Click 1: On ANY static graph, even an Expander, your direct neighbors observe your messages at 100% of rounds (red bars at the LDP floor 1.0). Click 2: Theorem 4 solves this with zero central server: at each round, nodes locally sample a fresh sparse Erdős-Rényi graph G_t ~ G(n, q) using a shared seed with q = c*ln(n)/n. With tiny probability q two nodes are direct neighbors (LDP), and with probability 1-q they are distant on an expander (Central DP), smoothing privacy loss uniformly across the network (blue bars)!

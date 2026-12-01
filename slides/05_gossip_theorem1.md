@@ -1,13 +1,14 @@
 ---
-kind: build
-steps: s05_thm1_1, s05_thm1_2, s05_thm1_3
-caption: Matrix diffusion W^t, Theorem 1 (Eq. 6) signal-to-noise ratio at relay w, and Mean Privacy Loss (Eq. 7).
+kind: video_build
+movie: anim_gossip_matrix
+steps: s05_vb_1, s05_vb_2, s05_vb_3
+caption: Live diffusion (Ring vs. Expander) paired with Theorem 1 (Eq. 6) and Mean Loss (Eq. 7).
 ---
 
-# Gossip Diffusion & Theorem 1: Spectral Signal-to-Noise
+# Live Gossip Diffusion & Theorem 1: Spectral SNR
 
-> Every relay message carries u's diluted signal buried inside the accumulated noise of all nodes.
+> Watch W^{t} dissolve u's secret in real time: every relay carries signal buried in everyone's noise.
 
 ## Notes
 
-Click 1: Muffliato initializes x^0 = x + eta with local Gaussian noise and iterates x^{t+1} = W x^t. On a 6-node path, matrix W^t flattens from the identity at t=0 toward uniform 1/n at t=18, diluting u's secret while piling up noise from every relay. Click 2: Theorem 1 (Eq. 6) gives the exact pairwise privacy loss as a sum of signal-to-noise ratios: u's squared weight (blue) divided by the total accumulated noise variance at relay w (amber). Click 3: Averaging over all u != v yields Eq. 7: mean privacy loss eps_bar_v = alpha*Delta^2*T_v / (2*n*sigma^2), giving a factor n/T_v amplification over Local DP whenever T_v = o(n)!
+Watch the live animation on the left: on a 10-node Ring (top), the secret stays trapped near node 0 and W^t remains diagonal; on a 4-regular Expander (bottom), both values and W^t flatten almost instantly to 1/n = 0.10. Click 1: Muffliato starts from x^0 = x + eta and iterates x^{t+1} = W x^t. Click 2: Theorem 1 (Eq. 6) captures each relay message as a Signal-to-Noise Ratio: u's squared weight divided by the total accumulated noise variance at relay w. Click 3: Averaging over all u != v yields Eq. 7: mean privacy loss eps_bar_v = alpha*Delta^2*T_v / (2*n*sigma^2), giving a factor n/T_v amplification over LDP!

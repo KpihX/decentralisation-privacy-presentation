@@ -2,12 +2,12 @@
 kind: figure
 annexe: true
 figure: a04_dsgd_proof
-caption: Annex A4: Algorithm 3 (Muffliato-SGD) alternation and Theorems 5-6 excess risk proof sketch (T^stop cancellation).
+caption: Annex A4: Algorithm 3 (Muffliato-SGD) alternation and Theorems 5-6 excess risk proof sketch (T^{stop} cancellation).
 ---
 
 # Annex A4 · Muffliato-SGD (Algo 3) & Theorems 5-6 Proof Sketch
 
-> How substituting Theorem 6's noise variance cancels T^stop and yields the 1/n² privacy term.
+> How substituting Theorem 6's noise variance cancels T^{stop} and yields the 1/n^{2} privacy term.
 
 ## Notes
 

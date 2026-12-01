@@ -80,7 +80,7 @@ def anim_torus_3d() -> None:
         # Highlight 2 orthogonal loops
         ax2.plot((R_maj + r_min * np.cos(0)) * np.cos(u), (R_maj + r_min * np.cos(0)) * np.sin(u), np.zeros_like(u), color=TEAL, lw=2.5)
         ax2.plot((R_maj + r_min * np.cos(v)) * np.cos(0), np.zeros_like(v), r_min * np.sin(v), color=CORAL, lw=2.5)
-        ax2.set_title("C = 2 : 2-Torus (Donut)\nd = 4  |  Error ~ 1 / n^1.5", fontsize=11, fontweight='bold', color=BLUE, pad=4)
+        ax2.set_title(r"$C = 2$ : 2-Torus (Donut)" + "\n" + r"$d = 4 \;\;|\;\; \mathrm{Error} \sim 1/n^{1.5}$", fontsize=11, fontweight='bold', color=BLUE, pad=4)
 
         # Panel 3: C = 3 (Nested 3-Torus)
         for r_sub, col, alp in [(0.38, TEAL, 0.45), (0.72, VIOLET, 0.25), (1.05, AMBER, 0.14)]:
@@ -88,7 +88,7 @@ def anim_torus_3d() -> None:
             Ys = (R_maj + r_sub * np.cos(V)) * np.sin(U)
             Zs = r_sub * np.sin(V)
             ax3.plot_wireframe(Xs, Ys, Zs, color=col, alpha=alp, rstride=4, cstride=4, lw=0.8)
-        ax3.set_title("C = 3 : 3-Torus (Nested)\nd = 6  |  Error ~ 1 / n^1.67", fontsize=11, fontweight='bold', color=VIOLET, pad=4)
+        ax3.set_title(r"$C = 3$ : 3-Torus (Nested)" + "\n" + r"$d = 6 \;\;|\;\; \mathrm{Error} \sim 1/n^{1.67}$", fontsize=11, fontweight='bold', color=VIOLET, pad=4)
 
         fig.suptitle(r"Manifold Geometry of the $C$-Torus:  $\mathrm{Error} = \tilde{\mathcal{O}}\!\left(\alpha \Delta^2 / (n^{2 - 1/C}\,\varepsilon)\right)$",
                      fontsize=13, fontweight='bold', color=INK, y=0.96)
@@ -144,11 +144,11 @@ def anim_gossip_matrix() -> None:
             nx.draw_networkx_nodes(G_ring, pos, ax=axes[0, 0], node_color=cols_r, node_size=420, edgecolors=INK, linewidths=1.2)
             lbl_r = {i: f"{sr[i]:.2f}" for i in range(n)}
             nx.draw_networkx_labels(G_ring, pos, labels=lbl_r, ax=axes[0, 0], font_size=7.5, font_weight='bold', font_color=INK)
-            axes[0, 0].set_title(f"Ring (d=2, Slow Mixing) — Step t = {t + a:.1f}", fontsize=10.5, fontweight='bold', color=CORAL)
+            axes[0, 0].set_title(f"Ring (d=2, Slow Mixing) | Step t = {t + a:.1f}", fontsize=10.5, fontweight='bold', color=CORAL)
             axes[0, 0].axis('off')
 
             axes[0, 1].imshow(Wr_cur, cmap="Blues", vmin=0, vmax=0.45, aspect="auto")
-            axes[0, 1].set_title(f"Ring Matrix W^t (Concentrated on Diagonal)", fontsize=10, fontweight='bold', color=CORAL)
+            axes[0, 1].set_title(r"Ring Matrix $W^t$ (Concentrated on Diagonal)", fontsize=10, fontweight='bold', color=CORAL)
             axes[0, 1].set_xticks([]); axes[0, 1].set_yticks([])
 
             # Row 1: Expander
@@ -158,14 +158,14 @@ def anim_gossip_matrix() -> None:
             nx.draw_networkx_nodes(G_exp, pos, ax=axes[1, 0], node_color=cols_e, node_size=420, edgecolors=INK, linewidths=1.2)
             lbl_e = {i: f"{se[i]:.2f}" for i in range(n)}
             nx.draw_networkx_labels(G_exp, pos, labels=lbl_e, ax=axes[1, 0], font_size=7.5, font_weight='bold', font_color=INK)
-            axes[1, 0].set_title(f"Expander (d=4, Fast Mixing) — Uniform 1/n = {1/n:.2f}", fontsize=10.5, fontweight='bold', color=TEAL)
+            axes[1, 0].set_title(f"Expander (d=4, Fast Mixing) | Uniform 1/n = {1/n:.2f}", fontsize=10.5, fontweight='bold', color=TEAL)
             axes[1, 0].axis('off')
 
             axes[1, 1].imshow(We_cur, cmap="YlGn", vmin=0, vmax=0.45, aspect="auto")
-            axes[1, 1].set_title(f"Expander Matrix W^t (Rapidly Flattens to 1/n)", fontsize=10, fontweight='bold', color=TEAL)
+            axes[1, 1].set_title(r"Expander Matrix $W^t$ (Rapidly Flattens to $1/n$)", fontsize=10, fontweight='bold', color=TEAL)
             axes[1, 1].set_xticks([]); axes[1, 1].set_yticks([])
 
-            fig.suptitle("Live Ink-Drop Diffusion: Watching Node Values & Matrix W^t Evolve Together", fontsize=12.5, fontweight='bold', color=INK, y=0.98)
+            fig.suptitle(r"Live Ink-Drop Diffusion: Node Values & Matrix $W^t$ Evolving Together", fontsize=12.5, fontweight='bold', color=INK, y=0.98)
             plt.tight_layout(rect=[0, 0, 1, 0.94])
             frames.append(render_frame(fig))
 
@@ -227,7 +227,7 @@ def anim_chebyshev_race() -> None:
         ax2.set_ylim(1e-3, 1.5)
         ax2.set_xlabel("Communication Iterations t", fontsize=9.5)
         ax2.set_ylabel("Consensus Error ||x^t - mean||", fontsize=9.5)
-        ax2.set_title(f"Convergence Race (γ = {gamma:.3f}, λ_W = {lam_W:.3f})", fontsize=11, fontweight='bold', color=INK)
+        ax2.set_title(rf"Convergence Race ($\gamma = {gamma:.3f},\; \lambda_W = {lam_W:.3f}$)", fontsize=11, fontweight='bold', color=INK)
         ax2.legend(loc="lower left", frameon=True, fontsize=9)
         ax2.grid(True, which="both", ls=":", alpha=0.4)
 
@@ -278,7 +278,7 @@ def anim_erdos_renyi() -> None:
         nx.draw_networkx_nodes(G_t, pos, ax=ax1, node_color=node_cols, node_size=480, edgecolors=INK, linewidths=1.5)
         lbls = {v: ("u" if v == 0 else str(v)) for v in range(n)}
         nx.draw_networkx_labels(G_t, pos, labels=lbls, ax=ax1, font_size=9, font_weight='bold', font_color="white")
-        ax1.set_title(f"Dynamic Erdős–Rényi Graph  G_{r} ~ G(n, q)\nRed = Direct Neighbors (Prob q) | Teal = Amplified (1 - q)", fontsize=10, fontweight='bold', color=INK)
+        ax1.set_title(rf"Dynamic Erdős-Rényi Graph $G_{{{r}}} \sim \mathcal{{G}}(n, q)$" + "\nRed = Direct Neighbors (Prob q) | Teal = Amplified (1 - q)", fontsize=10, fontweight='bold', color=INK)
         ax1.axis('off')
 
         # Right: Cumulative Privacy Loss across nodes v = 1..11

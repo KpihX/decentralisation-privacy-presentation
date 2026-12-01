@@ -32,6 +32,25 @@ def save_movie(name: str, frames: list[np.ndarray], fps: int = 24) -> None:
     Image.fromarray(frames[len(frames) // 2]).save(ANIM / f"{name}.png")
     print(f"  [MP4] {target.name} ({len(frames)} frames, {len(frames)/fps:.1f}s)")
 
+
+def save_gif(name: str, frames: list[np.ndarray], fps: int = 16) -> None:
+    """Save an adaptive-palette looping GIF (immune to LibreOffice GStreamer multi-video overlay bugs)."""
+    target = ANIM / f"{name}.gif"
+    pil_frames = [
+        Image.fromarray(f).quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
+        for f in frames
+    ]
+    pil_frames[0].save(
+        target,
+        save_all=True,
+        append_images=pil_frames[1:],
+        duration=int(round(1000.0 / fps)),
+        loop=0,
+        optimize=False,
+    )
+    Image.fromarray(frames[len(frames) // 2]).save(ANIM / f"{name}.png")
+    print(f"  [GIF] {target.name} ({len(frames)} frames, {len(frames)/fps:.1f}s, {target.stat().st_size//1024} KB)")
+
 # -------------------------------------------------------------------------
 # 1. ANIM_TORUS_3D : Perpetual 3D Rotating C=1 Ring, C=2 Donut, C=3 Nested
 # -------------------------------------------------------------------------
@@ -506,7 +525,7 @@ def anim_act2_tokens() -> None:
             frames.append(render_frame(fig))
 
     plt.close(fig)
-    save_movie("anim_act2_tokens", frames, fps=24)
+    save_gif("anim_act2_tokens", frames, fps=20)
 
 
 # -------------------------------------------------------------------------
@@ -626,7 +645,7 @@ def anim_act3_muffliato() -> None:
         frames.append(render_frame(fig))
 
     plt.close(fig)
-    save_movie("anim_act3_muffliato", frames, fps=24)
+    save_gif("anim_act3_muffliato", frames, fps=20)
 
 
 if __name__ == "__main__":

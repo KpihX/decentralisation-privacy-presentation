@@ -443,14 +443,12 @@ def kind_section(deck, slide):
         textbox(page, Inches(0.36), Inches(3.78), Inches(2.68), Inches(0.85), slide.sub,
                 size=11.0, colour=GREY, spacing=1.3)
 
-        # Column 2 (Click 1): Act II Ring + Fixed-Graph Random-Walk Token MP4
-        mp4_l = ANIM / f"{movie_left}.mp4"
-        png_l = ANIM / f"{movie_left}.png"
-        if not mp4_l.exists() or not png_l.exists():
-            raise SystemExit(f"Missing section left animation: {mp4_l}")
-        ll, lt, lw, lh = fit(png_l, (Inches(3.14), Inches(0.32), Inches(2.86), Inches(4.72)), anchor="centre")
-        vid_l = page.shapes.add_movie(str(mp4_l), ll, lt, lw, lh,
-                                      poster_frame_image=str(png_l), mime_type="video/mp4")
+        # Column 2 (Click 1): Act II Ring + Fixed-Graph Random-Walk Token (animated GIF — zero overlay bug!)
+        gif_l = ANIM / f"{movie_left}.gif"
+        if not gif_l.exists():
+            raise SystemExit(f"Missing section left animation: {gif_l}")
+        ll, lt, lw, lh = fit(gif_l, (Inches(3.14), Inches(0.32), Inches(2.86), Inches(4.72)), anchor="centre")
+        vid_l = page.shapes.add_picture(str(gif_l), ll, lt, lw, lh)
 
         # Bridge arrow + labels between Col 2 and Col 3 (Click 2)
         arr = page.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(6.08), Inches(2.48),
@@ -465,21 +463,19 @@ def kind_section(deck, slide):
                           "Static\n↓\nDynamic", size=7.8, colour=PALETTE["teal"], font=HEAD,
                           bold=True, align=PP_ALIGN.CENTER, spacing=1.05)
 
-        # Column 3 (Click 2): Act III Muffliato Parallel Dynamic Graph MP4
-        mp4_r = ANIM / f"{movie_right}.mp4"
-        png_r = ANIM / f"{movie_right}.png"
-        if not mp4_r.exists() or not png_r.exists():
-            raise SystemExit(f"Missing section right animation: {mp4_r}")
-        rl, rt, rw, rh = fit(png_r, (Inches(6.78), Inches(0.32), Inches(2.94), Inches(4.72)), anchor="centre")
-        vid_r = page.shapes.add_movie(str(mp4_r), rl, rt, rw, rh,
-                                      poster_frame_image=str(png_r), mime_type="video/mp4")
+        # Column 3 (Click 2): Act III Muffliato Parallel Dynamic Graph (animated GIF — zero overlay bug!)
+        gif_r = ANIM / f"{movie_right}.gif"
+        if not gif_r.exists():
+            raise SystemExit(f"Missing section right animation: {gif_r}")
+        rl, rt, rw, rh = fit(gif_r, (Inches(6.78), Inches(0.32), Inches(2.94), Inches(4.72)), anchor="centre")
+        vid_r = page.shapes.add_picture(str(gif_r), rl, rt, rw, rh)
 
-        add_progressive_video_clicks(page, [
-            ([vid_l.shape_id], vid_l.shape_id),
-            ([arr.shape_id, lbl_top.shape_id, lbl_bot.shape_id, vid_r.shape_id], vid_r.shape_id),
+        add_onclick_appear_animations(page, [
+            [vid_l.shape_id],
+            [arr.shape_id, lbl_top.shape_id, lbl_bot.shape_id, vid_r.shape_id],
         ])
         textbox(page, Inches(7.35), Inches(5.16), Inches(2.25), Inches(0.32),
-                "2 MP4 loops · 2 clicks", size=8.5, colour=PALETTE["teal"], align=PP_ALIGN.RIGHT)
+                "2 live loops · 2 clicks", size=8.5, colour=PALETTE["teal"], align=PP_ALIGN.RIGHT)
         return page, 2
 
     if slide.movie:

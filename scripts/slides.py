@@ -151,7 +151,9 @@ def parse(path: Path) -> Slide:
                 section, column = "notes", None
                 continue
             match = re.match(r"^(.*?)\s*\{(\w+)\}\s*$", label)
-            head, colour = (match.group(1), match.group(2)) if match else (label, "blue")
+            head, colour = (
+                (match.group(1), match.group(2)) if match else (label, "blue")
+            )
             column = Column(head=head.strip(), colour=colour, body="")
             slide.columns.append(column)
             section = "column"

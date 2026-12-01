@@ -2,6 +2,7 @@
 kind: video_build
 movie: anim_gossip_matrix
 steps: s05_vb_1, s05_vb_2, s05_vb_3
+left_note: "**Expander intuition:** Sparse (small d) with no bottlenecks -> mixes as fast as a Clique."
 caption: Live diffusion (Ring vs. Expander) paired with Theorem 1 (Eq. 6) and Mean Loss (Eq. 7).
 ---
 

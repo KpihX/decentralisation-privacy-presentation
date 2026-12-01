@@ -683,6 +683,17 @@ def kind_video_build(deck, slide):
         if i > 0:
             click_groups.append([pic.shape_id])
 
+    left_note = slide.meta.get("left_note", "").strip()
+    if left_note:
+        note_bg = page.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.36), Inches(4.42),
+                                        Inches(5.64), Inches(0.58))
+        note_bg.fill.solid()
+        note_bg.fill.fore_color.rgb = RGBColor(0xF5, 0xFA, 0xF9)
+        note_bg.line.color.rgb = PALETTE["teal"]
+        note_bg.line.width = Pt(1.0)
+        textbox(page, Inches(0.48), Inches(4.48), Inches(5.40), Inches(0.46), left_note,
+                size=10.0, colour=INK, spacing=1.12)
+
     add_video_and_onclick_animations(page, movie_shape.shape_id, click_groups)
 
     if slide.caption:

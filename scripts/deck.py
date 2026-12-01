@@ -330,6 +330,33 @@ def kind_title(deck, slide):
 def kind_section(deck, slide):
     page = deck.slides.add_slide(deck.slide_layouts[6])
     set_bg(page)
+    if slide.movie:
+        textbox(page, Inches(0.55), Inches(0.95), Inches(1.4), Inches(0.95),
+                slide.meta.get("number", ""), size=52, colour=PALETTE["blue_l"], font=HEAD, bold=True)
+        textbox(page, Inches(0.55), Inches(1.90), Inches(4.20), Inches(1.25), slide.head,
+                size=24, colour=INK, font=HEAD, bold=True, spacing=1.15)
+        rule(page, Inches(0.55), Inches(3.25), Inches(1.55), BLUE, Inches(0.05))
+        textbox(page, Inches(0.55), Inches(3.45), Inches(4.20), Inches(0.65), slide.sub,
+                size=12.5, colour=GREY, spacing=1.3)
+        tagline = slide.meta.get("tagline", "")
+        if tagline:
+            textbox(page, Inches(0.55), Inches(4.18), Inches(4.20), Inches(0.95), tagline,
+                    size=11.0, colour=BLUE_D, spacing=1.35)
+
+        mp4_path = ANIM / f"{slide.movie}.mp4"
+        poster_path = ANIM / f"{slide.movie}.png"
+        if not mp4_path.exists() or not poster_path.exists():
+            raise SystemExit(f"Missing section animation: {mp4_path}")
+        left, top, w, h = fit(poster_path, (Inches(4.92), Inches(0.42), Inches(4.72), Inches(4.65)), anchor="centre")
+        movie_shape = page.shapes.add_movie(
+            str(mp4_path), left, top, w, h,
+            poster_frame_image=str(poster_path), mime_type="video/mp4"
+        )
+        set_movie_autoplay_loop(page, movie_shape.shape_id)
+        textbox(page, Inches(7.80), Inches(5.16), Inches(1.78), Inches(0.32),
+                "MP4 loop", size=8.5, colour=PALETTE["teal"], align=PP_ALIGN.RIGHT)
+        return page, 0
+
     textbox(page, Inches(0.6), Inches(1.65), Inches(1.3), Inches(1.0),
             slide.meta.get("number", ""), size=54, colour=PALETTE["blue_l"], font=HEAD, bold=True)
     textbox(page, Inches(1.95), Inches(1.75), Inches(7.5), Inches(1.2), slide.head,
@@ -600,7 +627,7 @@ def build() -> Path:
     TARGET.parent.mkdir(parents=True, exist_ok=True)
     deck.save(str(TARGET))
     words = sum(len(s.notes.split()) for s in everything if not s.annexe)
-    movie_count = sum(1 for s in everything if s.kind in ("movie", "video_build"))
+    movie_count = sum(1 for s in everything if s.kind in ("movie", "video_build") or (s.kind == "section" and s.movie))
     print(f"SUCCESS: {page_num} main slides + {annex_num} proof annexes ({total_clicks} on-click animations + {movie_count} looping MP4s)")
     print(f"Output : {TARGET}")
     print(f"Speaker notes: {words} words (~{words / 140:.1f} min read aloud)")

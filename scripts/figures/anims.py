@@ -380,9 +380,140 @@ def anim_erdos_renyi() -> None:
     plt.close(fig)
     save_movie("anim_erdos_renyi", frames, fps=24)
 
+# -------------------------------------------------------------------------
+# 5. ANIM_MUFFLIATO_INTRO : Arbitrary Time-Varying Graph Homogenizing [0, 1]
+# -------------------------------------------------------------------------
+def anim_muffliato_intro() -> None:
+    print("Rendering anim_muffliato_intro...")
+    rng = np.random.default_rng(17)
+    n = 14
+    # Build a well-balanced connected arbitrary graph with rich peer connections
+    G_base = nx.watts_strogatz_graph(n, 4, 0.38, seed=7)
+    pos = nx.spring_layout(G_base, seed=7, k=0.90, iterations=180)
+    all_edges = list(G_base.edges())
+
+    # Diverse initial values in [0, 1] centered cleanly at 0.50
+    x0 = np.array([0.04, 0.96, 0.12, 0.88, 0.18, 0.82, 0.25, 0.75, 0.32, 0.68, 0.08, 0.92, 0.42, 0.58])
+    rng.shuffle(x0)
+    mean_val = float(np.mean(x0))
+
+    # Simulate 14 rounds of time-varying gossip (changing active edges each round)
+    n_rounds = 14
+    states = [x0.copy()]
+    active_edges_per_round = []
+    cur = x0.copy()
+    for r in range(n_rounds):
+        # Sample a time-varying communication subgraph (~45% of edges active each round)
+        k_act = max(5, int(len(all_edges) * 0.45))
+        idx = rng.choice(len(all_edges), size=k_act, replace=False)
+        act_edges = [all_edges[i] for i in idx]
+        active_edges_per_round.append(act_edges)
+
+        # Build symmetric doubly-stochastic gossip matrix for this round's active edges
+        W = np.eye(n)
+        deg = np.zeros(n)
+        for u, v in act_edges:
+            deg[u] += 1
+            deg[v] += 1
+        d_max = max(1.0, float(np.max(deg)))
+        weight = 0.72 / (d_max + 1.0)
+        for u, v in act_edges:
+            W[u, v] = weight
+            W[v, u] = weight
+            W[u, u] -= weight
+            W[v, v] -= weight
+        cur = W @ cur
+        states.append(cur.copy())
+
+    cmap = plt.cm.RdYlBu_r
+    norm = plt.Normalize(0.0, 1.0)
+
+    # Square-ish 960x900 canvas matching right side of section slide (generous bottom margin for colorbar label)
+    fig = plt.figure(figsize=(6.4, 6.0), dpi=150, facecolor=PAPER)
+    ax = fig.add_axes([0.04, 0.165, 0.92, 0.71], facecolor=PAPER)
+    cax = fig.add_axes([0.16, 0.095, 0.68, 0.028])
+
+    frames = []
+    # 12-frame hold at t=0 so viewer sees initial diverse values
+    frames_per_round = 7
+    total_seq = [("hold_start", 0, 0.0)] * 10
+    for r in range(n_rounds):
+        for f in range(frames_per_round):
+            total_seq.append(("step", r, f / frames_per_round))
+    total_seq += [("hold_end", n_rounds - 1, 1.0)] * 14
+
+    for mode, r, a in total_seq:
+        ax.cla()
+        cax.cla()
+
+        if mode == "hold_start":
+            vals = states[0]
+            act_edges = []
+            t_disp = 0.0
+        elif mode == "hold_end":
+            vals = states[-1]
+            act_edges = []
+            t_disp = float(n_rounds)
+        else:
+            vals = (1.0 - a) * states[r] + a * states[r + 1]
+            act_edges = active_edges_per_round[r]
+            t_disp = r + a
+
+        # Draw faint base graph structure
+        nx.draw_networkx_edges(G_base, pos, ax=ax, edge_color=GREY_P, width=1.1, alpha=0.45)
+
+        # Highlight active communicating edges & animated message pulses
+        if act_edges:
+            nx.draw_networkx_edges(G_base, pos, edgelist=act_edges, ax=ax,
+                                   edge_color=TEAL, width=2.8, alpha=0.85)
+            # Small bidirectional pulse dots sliding along active edges
+            px, py = [], []
+            for u, v in act_edges:
+                x1, y1 = pos[u]
+                x2, y2 = pos[v]
+                px.append((1.0 - a) * x1 + a * x2)
+                py.append((1.0 - a) * y1 + a * y2)
+                px.append(a * x1 + (1.0 - a) * x2)
+                py.append(a * y1 + (1.0 - a) * y2)
+            ax.scatter(px, py, s=26, color=BLUE_D, zorder=6, alpha=0.9)
+
+        # Draw nodes colored by value in [0, 1]
+        node_cols = [cmap(norm(val)) for val in vals]
+        nx.draw_networkx_nodes(G_base, pos, ax=ax, node_color=node_cols,
+                               edgecolors=INK, linewidths=1.5, node_size=720)
+        for i in range(n):
+            xi, yi = pos[i]
+            v_i = vals[i]
+            txt_col = "white" if (v_i < 0.24 or v_i > 0.78) else INK
+            ax.text(xi, yi, f"{v_i:.2f}", ha="center", va="center",
+                    fontsize=7.8, fontweight="bold", color=txt_col, zorder=7)
+
+        ax.axis("off")
+        spread = float(np.std(vals))
+        ax.set_title(
+            f"Time-Varying Peer-to-Peer Gossip  |  Round t = {t_disp:4.1f}\n"
+            + rf"Values in $[0, 1]$ homogenize toward $\bar{{x}} = {mean_val:.2f}$  ($\mathrm{{std}} = {spread:.2f}$)",
+            fontsize=10.5, fontweight="bold", color=INK, pad=6
+        )
+
+        # Clean colorbar 0.0 -> 1.0
+        sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
+        sm.set_array([])
+        cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
+        cb.set_ticks([0.0, 0.25, 0.5, 0.75, 1.0])
+        cb.ax.tick_params(labelsize=8.0)
+        cb.set_label("Node State Value  (0.0 → 1.0)", fontsize=8.5, fontweight="bold", color=INK)
+
+        frames.append(render_frame(fig))
+
+    plt.close(fig)
+    save_movie("anim_muffliato_intro", frames, fps=24)
+
+
 if __name__ == "__main__":
+    anim_muffliato_intro()
     anim_torus_3d()
     anim_gossip_matrix()
     anim_chebyshev_race()
     anim_erdos_renyi()
-    print("All 4 MP4 looping animations rendered successfully!")
+    print("All 5 MP4 looping animations rendered successfully!")

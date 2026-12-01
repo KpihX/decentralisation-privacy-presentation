@@ -3,7 +3,7 @@
 Visual-first, 100% English presentation following the `k-presentation` / `culling-presentation` doctrine.
 
 ## Output
-- **`build/Decentralisation_Privacy_Presentation.pptx`**: 14 main slides (including 7 slides for Act III: Muffliato + 4 teammate/joint TODO placeholders) and 5 compact proof annexes (`A1`-`A5`), native PowerPoint on-click progressive animations, and 4 embedded auto-looping MP4 videos.
+- **`build/Decentralisation_Privacy_Presentation.pptx`**: 15 main slides (Act III intro + 7 Muffliato slides + 4 teammate/joint TODO placeholders + framing) and 5 compact proof annexes (`A1`-`A5`), native PowerPoint on-click progressive animations, and 5 embedded auto-looping MP4 videos.
 
 ## How to Merge Anh-Mai's (Act I) & Samuel's (Act II) Parts
 1. Drop their `.md` slide files into `slides/` (e.g. `02a_attack_*.md`, `02b_token_*.md`), or merge directly in PowerPoint.

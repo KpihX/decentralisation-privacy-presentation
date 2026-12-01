@@ -381,35 +381,30 @@ def anim_erdos_renyi() -> None:
     save_movie("anim_erdos_renyi", frames, fps=24)
 
 # -------------------------------------------------------------------------
-# 5. ANIM_MUFFLIATO_INTRO : Arbitrary Time-Varying Graph Homogenizing [0, 1]
+# 5. ANIM_MUFFLIATO_INTRO : Act II (3D Ring + 1 Token) -> Act III (Parallel Gossip [0,1])
 # -------------------------------------------------------------------------
 def anim_muffliato_intro() -> None:
     print("Rendering anim_muffliato_intro...")
     rng = np.random.default_rng(17)
     n = 14
-    # Build a well-balanced connected arbitrary graph with rich peer connections
     G_base = nx.watts_strogatz_graph(n, 4, 0.38, seed=7)
     pos = nx.spring_layout(G_base, seed=7, k=0.90, iterations=180)
     all_edges = list(G_base.edges())
 
-    # Diverse initial values in [0, 1] centered cleanly at 0.50
     x0 = np.array([0.04, 0.96, 0.12, 0.88, 0.18, 0.82, 0.25, 0.75, 0.32, 0.68, 0.08, 0.92, 0.42, 0.58])
     rng.shuffle(x0)
     mean_val = float(np.mean(x0))
 
-    # Simulate 14 rounds of time-varying gossip (changing active edges each round)
     n_rounds = 14
     states = [x0.copy()]
     active_edges_per_round = []
     cur = x0.copy()
     for r in range(n_rounds):
-        # Sample a time-varying communication subgraph (~45% of edges active each round)
         k_act = max(5, int(len(all_edges) * 0.45))
         idx = rng.choice(len(all_edges), size=k_act, replace=False)
         act_edges = [all_edges[i] for i in idx]
         active_edges_per_round.append(act_edges)
 
-        # Build symmetric doubly-stochastic gossip matrix for this round's active edges
         W = np.eye(n)
         deg = np.zeros(n)
         for u, v in act_edges:
@@ -425,84 +420,107 @@ def anim_muffliato_intro() -> None:
         cur = W @ cur
         states.append(cur.copy())
 
+    # 3D Ring geometry for Act II (12 nodes + 1 moving sequential token)
+    n_ring = 12
+    th_r = np.linspace(0, 2 * np.pi, n_ring, endpoint=False)
+    rx, ry, rz = 2.0 * np.cos(th_r), 2.0 * np.sin(th_r), np.zeros_like(th_r)
+    rc_th = np.linspace(0, 2 * np.pi, 100)
+
     cmap = plt.cm.RdYlBu_r
     norm = plt.Normalize(0.0, 1.0)
 
-    # Square-ish 960x900 canvas matching right side of section slide (generous bottom margin for colorbar label)
-    fig = plt.figure(figsize=(6.4, 6.0), dpi=150, facecolor=PAPER)
-    ax = fig.add_axes([0.04, 0.165, 0.92, 0.71], facecolor=PAPER)
-    cax = fig.add_axes([0.16, 0.095, 0.68, 0.028])
+    # Wide 2-panel bridge canvas (8.6 x 6.2 in @ 150 DPI = 1290 x 930, even dims for H.264)
+    fig = plt.figure(figsize=(8.6, 6.2), dpi=150, facecolor=PAPER)
+    ax_bg = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor="none")
+    ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
+
+    ax_l = fig.add_axes([0.01, 0.22, 0.38, 0.62], projection='3d', facecolor=PAPER)
+    ax_r = fig.add_axes([0.46, 0.165, 0.52, 0.72], facecolor=PAPER)
+    cax = fig.add_axes([0.54, 0.095, 0.36, 0.026])
 
     frames = []
-    # 12-frame hold at t=0 so viewer sees initial diverse values
     frames_per_round = 7
     total_seq = [("hold_start", 0, 0.0)] * 10
     for r in range(n_rounds):
         for f in range(frames_per_round):
             total_seq.append(("step", r, f / frames_per_round))
     total_seq += [("hold_end", n_rounds - 1, 1.0)] * 14
+    n_tot = len(total_seq)
 
-    for mode, r, a in total_seq:
-        ax.cla()
-        cax.cla()
+    for k_idx, (mode, r, a) in enumerate(total_seq):
+        ax_bg.cla(); ax_l.cla(); ax_r.cla(); cax.cla()
+        ax_bg.set_xlim(0, 1); ax_bg.set_ylim(0, 1); ax_bg.axis("off")
 
+        # Center bridge arrow (Act II -> Act III)
+        ax_bg.annotate("", xy=(0.455, 0.52), xytext=(0.395, 0.52),
+                       arrowprops=dict(arrowstyle="->,head_width=0.45,head_length=0.45",
+                                       color=BLUE, lw=3.0))
+        ax_bg.text(0.425, 0.575, "Sequential\n→ Parallel", ha="center", va="bottom",
+                   fontsize=8.2, fontweight="bold", color=BLUE_D)
+
+        # Left Panel: 3D Ring + 1 Sequential Token (Act II · AISTATS 2022)
+        azim = (k_idx / n_tot) * 360.0
+        elev = 28 + 8 * np.sin(2 * np.pi * k_idx / n_tot)
+        ax_l.set_xlim(-2.6, 2.6); ax_l.set_ylim(-2.6, 2.6); ax_l.set_zlim(-2.0, 2.0)
+        ax_l.axis("off")
+        ax_l.view_init(elev=elev, azim=azim)
+        ax_l.plot(2.0 * np.cos(rc_th), 2.0 * np.sin(rc_th), np.zeros_like(rc_th),
+                  color=GREY_L, lw=2.4)
+        ax_l.scatter(rx, ry, rz, color=BLUE_P, s=55, edgecolors=GREY, lw=1.0, depthshade=False)
+
+        # Single glowing token stepping sequentially around the ring
+        tok_angle = (k_idx / n_tot) * 4.0 * np.pi  # 2 full loops
+        tx, ty = 2.0 * np.cos(tok_angle), 2.0 * np.sin(tok_angle)
+        ax_l.scatter([tx], [ty], [0.0], color=AMBER, s=260, alpha=0.35, depthshade=False)
+        ax_l.scatter([tx], [ty], [0.0], color=CORAL, s=110, edgecolors=INK, lw=1.2, depthshade=False)
+        ax_l.set_title("Act II (AISTATS 2022)\n1 Token · Ring / Clique",
+                       fontsize=10.2, fontweight="bold", color=AMBER, pad=4)
+
+        # Right Panel: Muffliato Parallel Time-Varying Gossip [0, 1]
         if mode == "hold_start":
-            vals = states[0]
-            act_edges = []
-            t_disp = 0.0
+            vals = states[0]; act_edges = []; t_disp = 0.0
         elif mode == "hold_end":
-            vals = states[-1]
-            act_edges = []
-            t_disp = float(n_rounds)
+            vals = states[-1]; act_edges = []; t_disp = float(n_rounds)
         else:
             vals = (1.0 - a) * states[r] + a * states[r + 1]
             act_edges = active_edges_per_round[r]
             t_disp = r + a
 
-        # Draw faint base graph structure
-        nx.draw_networkx_edges(G_base, pos, ax=ax, edge_color=GREY_P, width=1.1, alpha=0.45)
-
-        # Highlight active communicating edges & animated message pulses
+        nx.draw_networkx_edges(G_base, pos, ax=ax_r, edge_color=GREY_P, width=1.1, alpha=0.45)
         if act_edges:
-            nx.draw_networkx_edges(G_base, pos, edgelist=act_edges, ax=ax,
-                                   edge_color=TEAL, width=2.8, alpha=0.85)
-            # Small bidirectional pulse dots sliding along active edges
+            nx.draw_networkx_edges(G_base, pos, edgelist=act_edges, ax=ax_r,
+                                   edge_color=TEAL, width=2.6, alpha=0.85)
             px, py = [], []
             for u, v in act_edges:
-                x1, y1 = pos[u]
-                x2, y2 = pos[v]
-                px.append((1.0 - a) * x1 + a * x2)
-                py.append((1.0 - a) * y1 + a * y2)
-                px.append(a * x1 + (1.0 - a) * x2)
-                py.append(a * y1 + (1.0 - a) * y2)
-            ax.scatter(px, py, s=26, color=BLUE_D, zorder=6, alpha=0.9)
+                x1, y1 = pos[u]; x2, y2 = pos[v]
+                px.append((1.0 - a) * x1 + a * x2); py.append((1.0 - a) * y1 + a * y2)
+                px.append(a * x1 + (1.0 - a) * x2); py.append(a * y1 + (1.0 - a) * y2)
+            ax_r.scatter(px, py, s=22, color=BLUE_D, zorder=6, alpha=0.9)
 
-        # Draw nodes colored by value in [0, 1]
         node_cols = [cmap(norm(val)) for val in vals]
-        nx.draw_networkx_nodes(G_base, pos, ax=ax, node_color=node_cols,
-                               edgecolors=INK, linewidths=1.5, node_size=720)
+        nx.draw_networkx_nodes(G_base, pos, ax=ax_r, node_color=node_cols,
+                               edgecolors=INK, linewidths=1.4, node_size=560)
         for i in range(n):
             xi, yi = pos[i]
             v_i = vals[i]
             txt_col = "white" if (v_i < 0.24 or v_i > 0.78) else INK
-            ax.text(xi, yi, f"{v_i:.2f}", ha="center", va="center",
-                    fontsize=7.8, fontweight="bold", color=txt_col, zorder=7)
+            ax_r.text(xi, yi, f"{v_i:.2f}", ha="center", va="center",
+                      fontsize=7.2, fontweight="bold", color=txt_col, zorder=7)
 
-        ax.axis("off")
+        ax_r.axis("off")
         spread = float(np.std(vals))
-        ax.set_title(
-            f"Time-Varying Peer-to-Peer Gossip  |  Round t = {t_disp:4.1f}\n"
-            + rf"Values in $[0, 1]$ homogenize toward $\bar{{x}} = {mean_val:.2f}$  ($\mathrm{{std}} = {spread:.2f}$)",
-            fontsize=10.5, fontweight="bold", color=INK, pad=6
+        ax_r.set_title(
+            f"Act III (Muffliato) · Round t = {t_disp:4.1f}\n"
+            + rf"Parallel Gossip $\to\ \bar{{x}} = {mean_val:.2f}$ ($\mathrm{{std}} = {spread:.2f}$)",
+            fontsize=10.2, fontweight="bold", color=BLUE_D, pad=6
         )
 
-        # Clean colorbar 0.0 -> 1.0
         sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
         sm.set_array([])
         cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
-        cb.set_ticks([0.0, 0.25, 0.5, 0.75, 1.0])
-        cb.ax.tick_params(labelsize=8.0)
-        cb.set_label("Node State Value  (0.0 → 1.0)", fontsize=8.5, fontweight="bold", color=INK)
+        cb.set_ticks([0.0, 0.5, 1.0])
+        cb.ax.tick_params(labelsize=7.8)
+        cb.set_label("Node Value (0.0 → 1.0)", fontsize=8.0, fontweight="bold", color=INK)
 
         frames.append(render_frame(fig))
 

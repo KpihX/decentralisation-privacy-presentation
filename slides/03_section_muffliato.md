@@ -2,7 +2,6 @@
 kind: section
 number: III
 movie: anim_muffliato_intro
-tagline: Local Gaussian noise + time-varying peer exchanges: diverse secrets in [0, 1] smoothly homogenize to consensus with zero central server.
 ---
 
 # Muffliato: Peer-to-Peer Privacy Amplification
@@ -11,4 +10,4 @@ tagline: Local Gaussian noise + time-varying peer exchanges: diverse secrets in 
 
 ## Notes
 
-Let's dive into Act III: Muffliato (Cyffers, Even, Bellet & Massoulié, NeurIPS 2022). Look at the live animation on the right: every node starts with a private value in [0, 1] shown by its color, and as the active communication graph evolves over time, pairs exchange noisy messages and their colors smoothly homogenize toward the global average 0.50 without any central server. That simple visual intuition is everything we are about to formalize: how topology and gossip amplify privacy from Local DP to Central DP.
+Samuel just showed in Act II (AISTATS 2022) that Network DP amplifies privacy with a single sequential token on a Ring or Complete graph. Now in Act III, the same team generalizes this to Muffliato (NeurIPS 2022): look at the live animation on the right: we move from 1 sequential token on a Ring to parallel time-varying gossip on an arbitrary graph, where private values in [0, 1] smoothly homogenize to the global mean 0.50 without any central server.

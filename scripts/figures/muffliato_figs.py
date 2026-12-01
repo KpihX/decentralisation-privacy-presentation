@@ -66,22 +66,26 @@ def build_s04_pndp():
         ax1.legend(loc="lower left", frameon=True, facecolor=PAPER, edgecolor=GREY_P, fontsize=8.2)
 
         if step == 1:
-            ax2 = fig.add_axes([0.53, 0.10, 0.45, 0.78])
-            nx.draw_networkx_edges(G, pos, ax=ax2, edge_color=GREY_L, width=2.0)
-            nx.draw_networkx_nodes(G, pos, ax=ax2, node_color=BLUE_P, edgecolors=BLUE, linewidths=2.0, node_size=720)
-            nx.draw_networkx_labels(G, pos, labels={i: rf"$u_{i}$" for i in range(6)}, ax=ax2,
-                                    font_size=9.2, font_weight="bold", font_color=INK)
-            ax2.scatter([0], [0], s=1100, color=CORAL, alpha=0.16)
-            ax2.scatter([0], [0], s=500, color=CORAL)
-            ax2.text(0, 0, "SPY", fontsize=8.5, fontweight="bold", color="white", ha="center", va="center")
-            for u in G.nodes():
-                ax2.annotate("", xy=(0, 0), xytext=pos[u],
-                             arrowprops=dict(arrowstyle="->", color=CORAL, lw=1.3, ls="--", alpha=0.75))
-            ax2.set_title("Local DP Illusion: Omniscient Spy\n" + r"Sees EVERY wire $\rightarrow$ error degrades by $n$",
-                          fontsize=9.6, fontweight="bold", color=CORAL, pad=6)
-            ax2.set_xlim(-1.55, 1.55)
-            ax2.set_ylim(-1.35, 1.35)
+            ax2 = fig.add_axes([0.52, 0.08, 0.46, 0.80])
             ax2.axis("off")
+            ax2.set_xlim(-0.18, 10.18)
+            ax2.set_ylim(-0.18, 10.18)
+            ax2.add_patch(mpatches.FancyBboxPatch((0.15, 5.45), 9.70, 4.30,
+                                                  boxstyle="round,pad=0.14", fc="#FFF8F0", ec=AMBER, lw=1.6))
+            ax2.text(5.0, 9.00, "Act II (AISTATS 2022): Uniform Network DP",
+                     ha="center", va="center", fontsize=9.6, fontweight="bold", color=AMBER)
+            ax2.text(5.0, 7.60, r"Same $(\varepsilon, \delta)$ for ALL pairs $(u, v)$",
+                     ha="center", va="center", fontsize=9.8, fontweight="bold", color=INK)
+            ax2.text(5.0, 6.25, "1 sequential token · Ring or Clique only",
+                     ha="center", va="center", fontsize=8.8, color=GREY)
+
+            ax2.add_patch(mpatches.FancyBboxPatch((0.15, 0.35), 9.70, 4.30,
+                                                  boxstyle="round,pad=0.14", fc="#FFF5F5", ec=CORAL, lw=1.6))
+            ax2.text(5.0, 3.90, "Why Uniform Bound Breaks on Arbitrary Graphs",
+                     ha="center", va="center", fontsize=9.5, fontweight="bold", color=CORAL)
+            ax2.text(5.0, 2.40,
+                     "On sparse parallel gossip graphs:\ndirect neighbors see raw messages,\nwhile distant nodes are strongly protected!",
+                     ha="center", va="center", fontsize=8.8, color=INK, linespacing=1.42)
         else:
             y_top = 0.43 if step == 3 else 0.10
             h_top = 0.49 if step == 3 else 0.78
@@ -95,11 +99,11 @@ def build_s04_pndp():
             for t_obj in ax2.texts:
                 if t_obj.get_text() == "·":
                     t_obj.set_color(INK)
-            ax2.text(pos[0][0] + 0.25, pos[0][1], r"Source $u$" + "\n" + r"($x_u + \eta_u$)",
+            ax2.text(pos[0][0] + 0.25, pos[0][1], r"Distant $u$" + "\n(amplified)",
                      ha="left", va="center", fontsize=8.5, fontweight="bold", color=BLUE)
             ax2.text(pos[3][0] - 0.25, pos[3][1], r"Observer $v$" + "\n" + r"(View $\mathcal{O}_v$)",
                      ha="right", va="center", fontsize=8.5, fontweight="bold", color=CORAL)
-            ax2.set_title(r"Network Reality: Local View $\mathcal{O}_v$ (Direct Neighbors Only)",
+            ax2.set_title(r"Distance-Aware View $\mathcal{O}_v$ (Close vs. Distant Nodes)",
                           fontsize=9.4, fontweight="bold", color=TEAL, pad=4)
             ax2.set_xlim(-2.02, 2.02)
             ax2.set_ylim(-1.35, 1.35)

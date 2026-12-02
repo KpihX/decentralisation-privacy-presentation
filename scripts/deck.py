@@ -9,15 +9,17 @@ Follows culling-presentation doctrine:
 """
 from __future__ import annotations
 
+from functools import lru_cache
 import re
 import sys
+from io import BytesIO
 from pathlib import Path
 from lxml import etree
-from PIL import Image
+from PIL import Image, ImageFont
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import PP_ALIGN
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml import parse_xml
 from pptx.util import Inches, Pt
 
@@ -53,6 +55,7 @@ BOX_FIG = (Inches(0.42), Inches(1.06), Inches(9.16), Inches(4.02))
 BOX_VID_LEFT = (Inches(0.36), Inches(1.16), Inches(5.64), Inches(3.17))
 BOX_STEP_RIGHT = (Inches(6.14), Inches(1.04), Inches(3.50), Inches(4.04))
 _TOKEN = re.compile(r"(\*\*.+?\*\*|_\{[^}]+\}|\^\{[^}]+\})", re.DOTALL)
+INTRO_PANEL = RGBColor(0xF2, 0xF6, 0xFB)
 
 # -------------------------------------------------------------------------
 # OOXML Native Animation Primitives
@@ -525,45 +528,312 @@ def kind_statement(deck, slide):
                 size=14.5, colour=BLUE_D, spacing=1.4)
     return page, 0
 
-def kind_columns(deck, slide):
+@lru_cache(maxsize=64)
+def equation_art(expression, size):
+    """Render a Markdown display equation at print resolution."""
+    import numpy as np
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.mathtext import MathTextParser
+
+    dpi = 360
+    font = FontProperties(size=size, math_fontfamily="stix")
+    raster = MathTextParser("agg").parse(f"${expression}$", dpi=dpi, prop=font)
+    mask = Image.fromarray(np.asarray(raster.image))
+    image = Image.new("RGBA", mask.size, (*INK, 0))
+    image.putalpha(mask)
+    stream = BytesIO()
+    image.save(stream, format="PNG")
+    return stream.getvalue(), image.width / dpi, image.height / dpi
+
+
+def add_equation(page, expression, left, top, width, size=19, max_height=None):
+    blob, image_w, image_h = equation_art(expression, size)
+    scale = min(1.0, width / image_w)
+    if max_height is not None:
+        scale = min(scale, max_height / image_h)
+    image_w *= scale
+    image_h *= scale
+    picture = page.shapes.add_picture(BytesIO(blob), Inches(left + (width - image_w) / 2),
+                                      Inches(top), Inches(image_w), Inches(image_h))
+    picture._element.nvPicPr.cNvPr.set("descr", expression)
+    return picture, image_h
+
+
+def column_text_height(text, width, size):
+    font = intro_body_font(size)
+    max_width = (width - 0.20) * 288
+    lines = 0
+    for raw_line in text.splitlines():
+        line_width = 0.0
+        lines += 1
+        for word in raw_line.split():
+            word_width = font.getlength(word + " ")
+            if line_width and line_width + word_width > max_width:
+                line_width = 0.0
+                lines += 1
+            line_width += word_width
+    return 0.12 + lines * size * 1.26 / 72
+
+
+@lru_cache(maxsize=4)
+def intro_body_font(size):
+    return ImageFont.truetype(str(ROOT.parent / "fonts" / "Roboto-Regular.ttf"), round(size * 4))
+
+
+def column_panel(deck, slide):
     page = deck.slides.add_slide(deck.slide_layouts[6])
     set_bg(page)
-    textbox(page, Inches(0.42), Inches(0.24), Inches(9.16), Inches(0.48), slide.head,
-            size=20, colour=INK, font=HEAD, bold=True)
+    textbox(page, Inches(0.42), Inches(0.28), Inches(9.16), Inches(0.61), slide.head,
+            size=24, colour=INK, font=HEAD, bold=True)
     if slide.sub:
-        textbox(page, Inches(0.42), Inches(0.70), Inches(9.16), Inches(0.32), slide.sub,
-                size=11.5, colour=BLUE)
-    rule(page, Inches(0.42), Inches(1.02), Inches(9.16), PALETTE["blue_p"], Inches(0.015))
+        textbox(page, Inches(0.42), Inches(0.94), Inches(9.16), Inches(0.36), slide.sub,
+                size=13, colour=GREY)
+    rule(page, Inches(0.52), Inches(1.40), Inches(0.62), BLUE, Inches(0.035))
+    if lead := slide.meta.get("lead"):
+        textbox(page, Inches(0.42), Inches(1.52), Inches(9.16), Inches(0.44), lead,
+                size=19, colour=BLUE_D, font=HEAD, bold=True)
+    return page
 
-    n = max(len(slide.columns), 1)
-    width = Inches(9.16 / n - 0.22)
+
+def kind_columns(deck, slide):
+    page = column_panel(deck, slide)
     outcome = slide.meta.get("outcome", "").strip()
-    body_h = Inches(2.55 if outcome else 3.2)
-
+    flow = slide.meta.get("flow", "").split(" | ") if slide.meta.get("flow") else []
+    takeaway = slide.meta.get("takeaway", "")
+    panel_top = 2.10 if slide.meta.get("lead") else 1.65
+    panel_end = 4.43 if outcome or flow or takeaway else 5.02
+    panel_width = 9.0 / max(len(slide.columns), 1)
     click_groups = []
-    for k, col in enumerate(slide.columns):
-        left = Inches(0.42 + k * (9.16 / n))
-        h_box = textbox(page, left, Inches(1.32), width, Inches(0.42), col.head, size=14.5,
-                        colour=PALETTE.get(col.colour, BLUE), font=HEAD, bold=True)
-        b_box = textbox(page, left, Inches(1.80), width, body_h, col.body, size=11.5,
-                        colour=GREY, spacing=1.42)
-        if k > 0:  # Column 1 visible immediately; Columns 2, 3 reveal on click!
-            click_groups.append([h_box.shape_id, b_box.shape_id])
 
-    if outcome:
-        arrow = page.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(0.42), Inches(4.55),
-                                      Inches(2.90), Inches(0.56))
-        arrow.fill.solid()
-        arrow.fill.fore_color.rgb = PALETTE["blue_p"]
-        arrow.line.color.rgb = BLUE
-        arrow.line.width = Pt(1.25)
-        arrow.text_frame.text = ""
-        out_box = textbox(page, Inches(3.55), Inches(4.53), Inches(5.8), Inches(0.62), outcome,
-                          size=24, colour=BLUE_D, font=HEAD, bold=True)
-        click_groups.append([arrow.shape_id, out_box.shape_id])
+    for index, col in enumerate(slide.columns):
+        left = 0.52 + index * panel_width
+        width = panel_width - 0.14
+        accent = PALETTE.get(col.colour, BLUE)
+        panel = rule(page, Inches(left), Inches(panel_top), Inches(width),
+                     INTRO_PANEL, Inches(panel_end - panel_top))
+        accent_rule = rule(page, Inches(left), Inches(panel_top), Inches(width),
+                           accent, Inches(0.038))
+        heading = textbox(page, Inches(left + 0.10), Inches(panel_top + 0.17),
+                          Inches(width - 0.20), Inches(0.37), col.head,
+                          size=15.5, colour=accent, font=HEAD, bold=True)
+        group = [panel.shape_id, accent_rule.shape_id, heading.shape_id]
+
+        top = panel_top + 0.69
+        for block in col.body.split("\n\n"):
+            if block.startswith("$$") and block.endswith("$$"):
+                pic, height = add_equation(page, block[2:-2].strip(), left + 0.17,
+                                           top + 0.025, width - 0.34,
+                                           size=22 if len(slide.columns) == 2 else 19)
+                group.append(pic.shape_id)
+                top += max(height + 0.16, 0.30)
+            else:
+                height = column_text_height(block, width - 0.20, 13)
+                text = textbox(page, Inches(left + 0.10), Inches(top), Inches(width - 0.20),
+                               Inches(height), block, size=13, colour=INK, spacing=1.13)
+                group.append(text.shape_id)
+                top += height + 0.025
+        if top > panel_end + 0.015:
+            raise ValueError(f"{slide.path.name}: {col.head!r} exceeds its column by {top - panel_end:.2f} in")
+        if index:
+            click_groups.append(group)
+
+    if flow:
+        group = []
+        slot = 8.86 / len(flow)
+        for index, label in enumerate(flow):
+            left = 0.52 + index * slot
+            box = textbox(page, Inches(left), Inches(4.62), Inches(slot - 0.22),
+                          Inches(0.47), label, size=12, colour=BLUE_D, bold=True,
+                          align=PP_ALIGN.CENTER)
+            box.fill.solid()
+            box.fill.fore_color.rgb = PALETTE["blue_p"]
+            group.append(box.shape_id)
+            if index < len(flow) - 1:
+                arrow = textbox(page, Inches(left + slot - 0.24), Inches(4.65),
+                                Inches(0.36), Inches(0.40), "→", size=13, colour=BLUE)
+                group.append(arrow.shape_id)
+        click_groups.append(group)
+
+    if takeaway or outcome:
+        footer = rule(page, Inches(0.52), Inches(4.61), Inches(8.86),
+                      PALETTE["blue_p"], Inches(0.5))
+        message = takeaway or outcome
+        if message.startswith("$$") and message.endswith("$$"):
+            callout, _ = add_equation(page, message[2:-2].strip(), 0.72, 4.67, 8.46, size=19)
+        else:
+            callout = textbox(page, Inches(0.67), Inches(4.66), Inches(8.56), Inches(0.39),
+                              message, size=15, colour=BLUE_D, font=HEAD, bold=True)
+        click_groups.append([footer.shape_id, callout.shape_id])
 
     add_onclick_appear_animations(page, click_groups)
     return page, len(click_groups)
+
+
+def kind_story(deck, slide):
+    """Reveal each premise in reading order, with equations beside their context."""
+    page = column_panel(deck, slide)
+    takeaway = slide.meta.get("takeaway", "")
+    start = 2.10 if slide.meta.get("lead") else 1.64
+    row_height = ((4.56 if takeaway else 5.04) - start) / len(slide.columns)
+    click_groups = []
+    for index, step in enumerate(slide.columns):
+        top = start + index * row_height
+        colour = PALETTE[step.colour]
+        blocks = step.body.split("\n\n")
+        equations = [block[2:-2].strip() for block in blocks if block.startswith("$$")]
+        prose = "\n".join(block for block in blocks if not block.startswith("$$"))
+        row = rule(page, Inches(0.52), Inches(top), Inches(8.86),
+                   INTRO_PANEL, Inches(row_height - 0.075))
+        accent = rule(page, Inches(0.52), Inches(top), Inches(0.036),
+                      colour, Inches(row_height - 0.075))
+        head = textbox(page, Inches(0.67), Inches(top + 0.06), Inches(8.4), Inches(0.34),
+                       step.head, size=15, colour=colour, font=HEAD, bold=True)
+        group = [row.shape_id, accent.shape_id, head.shape_id]
+        if prose:
+            width = 4.65 if equations else 8.53
+            text = textbox(page, Inches(0.67), Inches(top + 0.35), Inches(width),
+                           Inches(row_height - 0.41), prose, size=13, colour=INK)
+            group.append(text.shape_id)
+        if equations:
+            slot = (row_height - 0.12) / len(equations)
+            for eq_index, expression in enumerate(equations):
+                size = 17 if len(equations) > 1 else 21
+                _, iw, ih = equation_art(expression, size)
+                max_height = slot - 0.035
+                height = min(ih, ih * 3.78 / iw, max_height)
+                eq_top = top + 0.025 + eq_index * slot + (slot - height) / 2
+                picture, _ = add_equation(page, expression, 5.44, eq_top, 3.78, size,
+                                           max_height=max_height)
+                group.append(picture.shape_id)
+        if index:
+            click_groups.append(group)
+    if takeaway:
+        bar = rule(page, Inches(0.52), Inches(4.62), Inches(8.86),
+                   PALETTE["blue_p"], Inches(0.48))
+        question = textbox(page, Inches(0.67), Inches(4.66), Inches(8.55), Inches(0.38),
+                           takeaway, size=15, colour=BLUE_D, font=HEAD, bold=True)
+        click_groups.append([bar.shape_id, question.shape_id])
+    add_onclick_appear_animations(page, click_groups)
+    return page, len(click_groups)
+
+
+def diagram_arrow(page, x1, y1, x2, y2):
+    line = page.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1),
+                                     Inches(x2), Inches(y2))
+    line.line.color.rgb = PALETTE["blue_l"]
+    line.line.width = Pt(1.8)
+    line.line._get_or_add_ln().append(parse_xml(
+        '<a:tailEnd xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" type="triangle"/>'
+    ))
+    return line.shape_id
+
+
+def kind_architecture(deck, slide):
+    page = column_panel(deck, slide)
+    lane_column = {"first": 0, "middle": 1}[slide.meta["lanes"]]
+    centres = (2.27, 3.04, 3.81)
+    lefts = (0.52, 3.62, 6.72)
+    width = 2.66
+    clicks = []
+
+    for index, col in enumerate(slide.columns):
+        x = lefts[index]
+        colour = PALETTE[col.colour]
+        title = textbox(page, Inches(x), Inches(1.59), Inches(width), Inches(0.37),
+                        col.head, size=14.5, colour=colour, font=HEAD, bold=True,
+                        align=PP_ALIGN.CENTER)
+        title.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        shapes = [title.shape_id]
+        if index:
+            for cy in centres if lane_column in (index - 1, index) else (centres[1],):
+                port = centres[1] + (cy - centres[1]) * 0.26
+                y1 = cy if lane_column == index - 1 else port
+                y2 = cy if lane_column == index else port
+                shapes.append(diagram_arrow(page, lefts[index-1] + width + 0.02,
+                                             y1, x - 0.025, y2))
+
+        blocks = col.body.split("\n\n")
+        if index == lane_column:
+            for cy, label in zip(centres, blocks[:3], strict=True):
+                lane = textbox(page, Inches(x), Inches(cy - 0.30), Inches(width),
+                               Inches(0.60), label, size=12, colour=BLUE_D,
+                               align=PP_ALIGN.CENTER, spacing=1.04)
+                lane.fill.solid()
+                lane.fill.fore_color.rgb = INTRO_PANEL
+                lane.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+                shapes.append(lane.shape_id)
+            blocks = blocks[3:]
+            content_centre = 4.35
+        else:
+            card = rule(page, Inches(x), Inches(2.35), Inches(width),
+                        PALETTE["blue_p"] if index == 2 else INTRO_PANEL, Inches(1.38))
+            shapes.append(card.shape_id)
+            content_centre = centres[1]
+        heights = []
+        for block in blocks:
+            if block.startswith("$$"):
+                _, iw, ih = equation_art(block[2:-2].strip(), 20)
+                heights.append(min(ih, ih * (width - 0.20) / iw, 0.42))
+            else:
+                heights.append(column_text_height(block, width, 13))
+        gap = 0.09
+        top = content_centre - (sum(heights) + max(0, len(heights) - 1) * gap) / 2
+        for block, height in zip(blocks, heights, strict=True):
+            if block.startswith("$$"):
+                pic, height = add_equation(page, block[2:-2].strip(), x + 0.10, top,
+                                           width - 0.20, size=20, max_height=0.42)
+                shapes.append(pic.shape_id)
+            else:
+                label = textbox(page, Inches(x), Inches(top), Inches(width), Inches(height),
+                                block, size=13, colour=INK, align=PP_ALIGN.CENTER)
+                label.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+                shapes.append(label.shape_id)
+            top += height + gap
+        if index:
+            clicks.append(shapes)
+
+    if takeaway := slide.meta.get("takeaway"):
+        bar = rule(page, Inches(0.52), Inches(4.59), Inches(8.86),
+                   PALETTE["blue_p"], Inches(0.50))
+        message = textbox(page, Inches(0.67), Inches(4.64), Inches(8.55), Inches(0.38),
+                          takeaway, size=15, colour=BLUE_D, font=HEAD, bold=True)
+        clicks.append([bar.shape_id, message.shape_id])
+    add_onclick_appear_animations(page, clicks)
+    return page, len(clicks)
+
+
+def kind_comparison(deck, slide):
+    page = column_panel(deck, slide)
+    columns = [[col.head, *col.body.split("\n\n")] for col in slide.columns]
+    rows = list(zip(*columns, strict=True))
+    shape = page.shapes.add_table(len(rows), len(columns), Inches(0.52), Inches(1.65),
+                                  Inches(8.86), Inches(3.30))
+    table = shape.table
+    table.first_row = False
+    table.horz_banding = False
+    table.columns[0].width = Inches(3.06)
+    table.columns[1].width = table.columns[2].width = Inches(2.90)
+    for row_index, values in enumerate(rows):
+        table.rows[row_index].height = Inches(0.66)
+        fill = INTRO_PANEL if row_index % 2 else PAPER
+        if row_index == 0:
+            fill = PALETTE["blue_p"]
+        for column_index, value in enumerate(values):
+            cell = table.cell(row_index, column_index)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = fill
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            cell.margin_left = Inches(0.18)
+            run = cell.text_frame.paragraphs[0].add_run()
+            run.text = value
+            run.font.name = HEAD if row_index == 0 else BODY
+            run.font.size = Pt(15 if row_index == 0 else 13)
+            run.font.bold = row_index == 0 or column_index == 0
+            run.font.color.rgb = (PALETTE[slide.columns[column_index].colour]
+                                  if row_index == 0 else INK)
+    add_onclick_appear_animations(page, [[shape.shape_id]])
+    return page, 1
+
 
 def kind_build(deck, slide):
     """Progressive multi-layer click-by-click visual slide!"""
@@ -741,6 +1011,9 @@ KINDS = {
     "section": kind_section,
     "statement": kind_statement,
     "columns": kind_columns,
+    "comparison": kind_comparison,
+    "story": kind_story,
+    "architecture": kind_architecture,
     "build": kind_build,
     "video_build": kind_video_build,
     "figure": kind_figure,

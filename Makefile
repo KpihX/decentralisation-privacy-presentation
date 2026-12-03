@@ -15,7 +15,7 @@ anims:  ## Generate perpetual looping MP4 animations
 	uv run --with matplotlib --with networkx --with numpy --with imageio --with imageio-ffmpeg --with pillow python3 scripts/figures/anims.py
 
 build: check  ## Assemble PPTX deck (runs check first)
-	uv run --with python-pptx --with pillow --with lxml python3 scripts/deck.py
+	uv run --with python-pptx --with pillow --with lxml --with matplotlib python3 scripts/deck.py
 
 push:  ## Push to GitLab first, then GitHub
 	@branch="$$(git branch --show-current)"; \

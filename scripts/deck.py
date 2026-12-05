@@ -602,7 +602,10 @@ def kind_columns(deck, slide):
     takeaway = slide.meta.get("takeaway", "")
     panel_top = 2.10 if slide.meta.get("lead") else 1.65
     panel_end = 4.43 if outcome or flow or takeaway else 5.02
-    panel_width = 9.0 / max(len(slide.columns), 1)
+    n_cols = max(len(slide.columns), 1)
+    panel_width = 9.0 / n_cols
+    head_size = 13.5 if n_cols >= 5 else 15.5
+    body_size = 11.0 if n_cols >= 5 else 13
     click_groups = []
 
     for index, col in enumerate(slide.columns):
@@ -615,7 +618,7 @@ def kind_columns(deck, slide):
                            accent, Inches(0.038))
         heading = textbox(page, Inches(left + 0.10), Inches(panel_top + 0.17),
                           Inches(width - 0.20), Inches(0.37), col.head,
-                          size=15.5, colour=accent, font=HEAD, bold=True)
+                          size=head_size, colour=accent, font=HEAD, bold=True)
         group = [panel.shape_id, accent_rule.shape_id, heading.shape_id]
 
         top = panel_top + 0.69
@@ -627,9 +630,9 @@ def kind_columns(deck, slide):
                 group.append(pic.shape_id)
                 top += max(height + 0.16, 0.30)
             else:
-                height = column_text_height(block, width - 0.20, 13)
+                height = column_text_height(block, width - 0.20, body_size)
                 text = textbox(page, Inches(left + 0.10), Inches(top), Inches(width - 0.20),
-                               Inches(height), block, size=13, colour=INK, spacing=1.13)
+                               Inches(height), block, size=body_size, colour=INK, spacing=1.13)
                 group.append(text.shape_id)
                 top += height + 0.025
         if top > panel_end + 0.015:

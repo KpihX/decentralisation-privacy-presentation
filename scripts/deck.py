@@ -851,7 +851,11 @@ def kind_build(deck, slide):
     for i, name in enumerate(step_names):
         img_path = FIGS / f"{name}.png"
         if not img_path.exists():
-            raise SystemExit(f"Missing build layer: {img_path}")
+            gif_path = ANIM / f"{name}.gif"
+            if gif_path.exists():
+                img_path = gif_path
+            else:
+                raise SystemExit(f"Missing build layer: {img_path}")
         pic = page.shapes.add_picture(str(img_path), *fit(img_path, BOX_FIG, anchor="centre"))
         if i > 0:
             click_groups.append([pic.shape_id])

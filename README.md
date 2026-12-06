@@ -4,7 +4,7 @@ Visual-first, 100% English presentation following the `k-presentation` / `cullin
 
 ## Output
 - **`build/Decentralisation_Privacy_Presentation.pptx`**: 48 main slides (introduction, Act I decAttack, Act II token amplification, Act III Muffliato), plus 5 proof annexes (`A1`-`A5`). Includes native PowerPoint on-click animations and embedded looping MP4 videos.
-- **`oral/act2_samuel_script_fr.md`**: 5-minute spoken script for Act II (French), click by click.
+- **`oral/act2_samuel_script.md`**: 5-minute spoken script for Act II, click by click.
 
 ## Act II (Samuel)
 

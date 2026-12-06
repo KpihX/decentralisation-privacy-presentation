@@ -3,7 +3,7 @@
 Visual-first, 100% English presentation following the `k-presentation` / `culling-presentation` doctrine.
 
 ## Output
-- **`build/Decentralisation_Privacy_Presentation.pptx`**: 48 main slides (introduction, Act I decAttack, Act II token amplification, Act III Muffliato), plus 5 proof annexes (`A1`-`A5`). Includes native PowerPoint on-click animations and embedded looping MP4 videos.
+- **`build/Decentralisation_Privacy_Presentation.pptx`**: The checked-in presentation contains 39 main slides and 5 proof annexes (`A1`-`A5`). A full rebuild from the Markdown sources assembles 47 main slides and the same 5 annexes.
 - **`oral/act2_samuel_script.md`**: 5-minute spoken script for Act II, click by click.
 
 ## Act II (Samuel)

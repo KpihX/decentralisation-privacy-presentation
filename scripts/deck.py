@@ -588,7 +588,8 @@ def column_panel(deck, slide):
     if slide.sub:
         textbox(page, Inches(0.42), Inches(0.94), Inches(9.16), Inches(0.36), slide.sub,
                 size=13, colour=GREY)
-    rule(page, Inches(0.52), Inches(1.40), Inches(0.62), BLUE, Inches(0.035))
+    rule_top = 1.40 if slide.sub or slide.meta.get("lead") else 1.05
+    rule(page, Inches(0.52), Inches(rule_top), Inches(0.62), BLUE, Inches(0.035))
     if lead := slide.meta.get("lead"):
         textbox(page, Inches(0.42), Inches(1.52), Inches(9.16), Inches(0.44), lead,
                 size=19, colour=BLUE_D, font=HEAD, bold=True)
@@ -676,7 +677,9 @@ def kind_story(deck, slide):
     """Reveal each premise in reading order, with equations beside their context."""
     page = column_panel(deck, slide)
     takeaway = slide.meta.get("takeaway", "")
-    start = 2.10 if slide.meta.get("lead") else 1.64
+    start = 1.64 if slide.sub else 1.28
+    if slide.meta.get("lead"):
+        start = 2.10
     row_height = ((4.56 if takeaway else 5.04) - start) / len(slide.columns)
     click_groups = []
     for index, step in enumerate(slide.columns):

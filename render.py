@@ -16,6 +16,7 @@ def run(script: Path):
 mode = sys.argv[1] if len(sys.argv) > 1 else "all"
 if mode in ("figs", "all"):
     run(SCRIPTS / "figures" / "muffliato_figs.py")
+    run(SCRIPTS / "figures" / "amplification_figs.py")
 if mode in ("anims", "all"):
     run(SCRIPTS / "figures" / "anims.py")
 if mode in ("deck", "all"):

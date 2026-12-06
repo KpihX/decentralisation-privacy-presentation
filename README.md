@@ -3,9 +3,14 @@
 Visual-first, 100% English presentation following the `k-presentation` / `culling-presentation` doctrine.
 
 ## Output
-- **`build/Decentralisation_Privacy_Presentation.pptx`**: 29 main slides, including the 16-slide introduction and the Muffliato section, plus 5 proof annexes (`A1`-`A5`). Includes native PowerPoint on-click animations and embedded looping MP4 videos.
+- **`build/Decentralisation_Privacy_Presentation.pptx`**: 48 main slides (introduction, Act I decAttack, Act II token amplification, Act III Muffliato), plus 5 proof annexes (`A1`-`A5`). Includes native PowerPoint on-click animations and embedded looping MP4 videos.
+- **`oral/act2_samuel_script_fr.md`**: 5-minute spoken script for Act II (French), click by click.
 
-## How to Merge Anh-Mai's (Act I) & Samuel's (Act II) Parts
+## Act II (Samuel)
+
+Slides `slides/02c0` to `slides/02c9`. Figure layers come from `scripts/figures/amplification_figs.py`; the two paper figures it annotates are crops of the AISTATS 2022 PDF in `assets/amplification/`.
+
+## How to Merge Further Parts
 1. Drop their `.md` slide files into `slides/` (e.g. `02b_attack_*.md`, `02c_token_*.md`), or merge directly in PowerPoint.
 2. Rebuild everything in one command:
    ```bash

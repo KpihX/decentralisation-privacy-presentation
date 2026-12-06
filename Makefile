@@ -11,6 +11,7 @@ check:  ## Run dashes hygiene gate
 figs:  ## Generate all progressive click-layer figures & proof annexes
 	uv run --with matplotlib --with networkx --with numpy python3 scripts/figures/muffliato_figs.py
 	uv run --with matplotlib --with networkx --with numpy --with pillow --with sympy python3 scripts/figures/decattack_figs.py
+	uv run --with matplotlib --with numpy --with pillow python3 scripts/figures/amplification_figs.py
 
 anims:  ## Generate perpetual looping MP4 animations
 	uv run --with matplotlib --with networkx --with numpy --with imageio --with imageio-ffmpeg --with pillow python3 scripts/figures/anims.py

@@ -9,4 +9,4 @@ number: II
 
 ## Notes
 
-Opening Act II: Privacy Amplification by Decentralization (AISTATS 2022). Following Act I's conclusion that local noise alone degrades utility, Samuel introduces Network Differential Privacy and proves how sequential token passing over Rings and Complete graphs amplifies privacy without a trusted central server.
+Opening Act II: Privacy Amplification by Decentralization (AISTATS 2022). Act I showed that decentralization alone leaks and that Local DP noise is costly. Act II introduces Network DP: a token that walks over a ring, then randomly over a complete graph, recovers Central DP utility without any trusted coordinator.

@@ -14,7 +14,7 @@ Topology and distance between nodes shape which messages a peer sees, what it ca
 
 ## Calibrated noise can amplify differential privacy {teal}
 
-Under suitable network and protocol conditions, peer-to-peer learning can approach the privacy–utility trade-off of Central DP without a trusted server.
+Under suitable network and protocol conditions, peer-to-peer learning can approach the privacy-utility trade-off of Central DP without a trusted server.
 
 ## Future research · Design networks for collusion resistance {blue}
 
@@ -26,7 +26,7 @@ To conclude, the three papers highlight a fundamental duality of decentralizatio
 
 On the one hand, decentralization alone does not guarantee privacy, since even distant nodes can reconstruct private information.
 
-On the other hand, when combined with appropriate noise injection, decentralization can amplify differential privacy guarantees and, under certain conditions, approach the privacy–utility trade-off of Central Differential Privacy, without requiring a trusted server.
+On the other hand, when combined with appropriate noise injection, decentralization can amplify differential privacy guarantees and, under certain conditions, approach the privacy-utility trade-off of Central Differential Privacy, without requiring a trusted server.
 
 The key takeaway is that network topology is both a source of vulnerability and an opportunity for privacy amplification. Both depend on how the network is connected and how far apart the nodes are: those factors shape which messages reach an observer.
 

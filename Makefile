@@ -1,12 +1,15 @@
 SHELL := /bin/zsh
 
-.PHONY: help sync check figs anims deck build push status log
+.PHONY: help sync submodules check figs anims deck build push status log
 
 help:  ## Show this help
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
 
-sync:  ## Create the locked uv environment from pyproject.toml (never pip)
+sync: submodules  ## Init reference submodules, then create the locked uv environment (never pip)
 	uv sync
+
+submodules:  ## Init and update the three reference git submodules under refs/
+	git submodule update --init --recursive
 
 check:  ## Run dashes hygiene gate and slide-key validation
 	sh scripts/check-dashes.sh

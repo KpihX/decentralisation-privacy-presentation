@@ -12,11 +12,13 @@ uv sync
 
 `uv sync` reads `pyproject.toml`, creates `.venv/` and installs every Python dependency (numpy, matplotlib, networkx, Pillow, python-pptx, lxml, imageio, imageio-ffmpeg and sympy). The virtual environment is gitignored. Never use `pip` here.
 
-The three third-party code repositories used as reference material are git submodules under `refs/`. After cloning, fetch them with:
+The three third-party code repositories used as reference material are git submodules under `refs/`. `make sync` initializes them together with the uv environment; equivalently, after cloning:
 
 ```bash
-git submodule update --init --recursive
+make sync
 ```
+
+which runs `git submodule update --init --recursive` followed by `uv sync`.
 
 ## Reference material
 

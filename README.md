@@ -12,6 +12,35 @@ uv sync
 
 `uv sync` reads `pyproject.toml`, creates `.venv/` and installs every Python dependency (numpy, matplotlib, networkx, Pillow, python-pptx, lxml, imageio, imageio-ffmpeg and sympy). The virtual environment is gitignored. Never use `pip` here.
 
+The three third-party code repositories used as reference material are git submodules under `refs/`. After cloning, fetch them with:
+
+```bash
+git submodule update --init --recursive
+```
+
+## Reference material
+
+The papers behind each act are not stored locally as PDFs. Use these stable
+arXiv records instead:
+
+| Act | Paper | Venue | Stable URL |
+|---|---|---|---|
+| II | Privacy Attacks in Decentralized Learning (El Mrini, Cyffers, Bellet) | ICML 2024 | [arXiv:2402.10001](https://arxiv.org/abs/2402.10001) |
+| II | Privacy Amplification by Decentralization (Cyffers, Bellet) | AISTATS 2022 | [arXiv:2012.05326](https://arxiv.org/abs/2012.05326) |
+| III | Muffliato: Peer-to-Peer Privacy Amplification (Cyffers, Even, Bellet, Massoulie) | NeurIPS 2022 | [arXiv:2206.05091](https://arxiv.org/abs/2206.05091) |
+
+The figure crops embedded in the deck live under `assets/` and are committed
+with the project. The reference implementations are submodules:
+
+| Submodule | Upstream |
+|---|---|
+| `refs/decAttack` | `git@github.com:AbdellahElmrini/decAttack.git` |
+| `refs/muffliato` | `git@github.com:totilas/muffliato.git` |
+| `refs/privacy-amplification-by-decentralization` | `git@github.com:totilas/privacy-amplification-by-decentralization.git` |
+
+Anything else under `refs/` (notes, screenshots, downloaded PDFs) stays local
+and is gitignored.
+
 ## Build and execution
 
 From this folder, after `uv sync`:

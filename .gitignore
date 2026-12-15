@@ -3,10 +3,15 @@ __pycache__/
 *.pyc
 .DS_Store
 
-# Never commit local agent instructions, internal planning notes, or third-party reference clones/PDFs
+# Never commit local agent instructions, internal planning notes, or local PDFs
 AGENTS.md
 FINAL.md
-refs/
+
+# Reference code lives as git submodules; everything else under refs/ stays local
+refs/*
+!refs/decAttack/
+!refs/muffliato/
+!refs/privacy-amplification-by-decentralization/
 
 # Keep only final compiled PPTX/PDF deliverables in build/
 build/*

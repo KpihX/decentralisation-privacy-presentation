@@ -1,0 +1,9 @@
+[submodule "refs/decAttack"]
+	path = refs/decAttack
+	url = git@github.com:AbdellahElmrini/decAttack.git
+[submodule "refs/muffliato"]
+	path = refs/muffliato
+	url = git@github.com:totilas/muffliato.git
+[submodule "refs/privacy-amplification-by-decentralization"]
+	path = refs/privacy-amplification-by-decentralization
+	url = git@github.com:totilas/privacy-amplification-by-decentralization.git

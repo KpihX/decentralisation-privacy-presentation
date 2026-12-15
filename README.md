@@ -32,7 +32,7 @@ uv run python render.py all
 
 ## Output
 
-- **`build/Decentralisation_Privacy_Presentation.pptx`**: the checked-in presentation contains 39 main slides and 5 proof annexes (`A1`-`A5`). A full rebuild from the Markdown sources assembles 47 main slides and the same 5 annexes.
+- **`build/Decentralisation_Privacy_Presentation.pptx`**: the checked-in presentation contains 47 main slides and 5 proof annexes (`A1`-`A5`), 52 slides in total. A full rebuild from the Markdown sources reproduces this deck exactly: same 47 main slides, same 5 annexes, same speaker notes.
 - **`oral/act2_samuel_script.md`**: 5-minute spoken script for Act II, click by click.
 
 ## Act II (Samuel)
